@@ -77,7 +77,7 @@ BOSSES.scare={nm:'허수아비',sb:'들판을 지키다 제정신을 잃었습�
   if(e.mk&&e.y>.05){const s=1+.1*Math.sin(t*.4),k=1-e.y/8;GFX.sp(1,e.mk[0],.05,e.mk[1],2.7*s,1.5*k,.32*k,.18*k,1,2,0,1,.07);GFX.sp(1,e.mk[0],.05,e.mk[1],2.3*k,.35,.05,.03,1,0)}
   // 팔 끝에 매단 오색 천
   if(!e.hide)for(const s of[-1,1])for(const[i,o]of[2.45,2.05].entries()){const a=xf(M,[s*o,.40,.05]);tail({x:a[0],z:a[2],ph:s+i},9-i*2,.30,.085,a[1],.05,i?[[.95,.93,.86]]:null,t)}
-  const u=e.u.find(o=>o.hat);if(u){GFX.gk=stand(u.x,u.z,0,-2.6);GFX.put(SCARE.H,T3(u.x,.2,u.z,u.s,t*.45,.35,.12),u.fl*.1,.06+rage);GFX.gk=0;GFX.sp(1,u.x,.1,u.z,2.6,.30,.20,.06,.8,2,0,1,.08);GFX.ribbon([0,1,2,3,4,5].map(i=>{const k=Math.max(0,(e.at-54-i*3)/(e.R?128:150)),q=hatP(e,k);return[q[0],0,q[1]]}),k=>.9*(1-k),k=>[.22*(1-k),.16*(1-k),.06*(1-k),-1])}
+  const u=e.u.find(o=>o.hat);if(u){GFX.gk=stand(u.x,u.z,0,-2.6);GFX.put(SCARE.H,T3(u.x,.2,u.z,u.s,t*.45,.35,.12),u.fl*.1,.06+rage);GFX.gk=0;GFX.sp(1,u.x,.1,u.z,2.6,.30,.20,.06,.8,2,0,1,.08);GFX.ribbon([0,1,2,3,4,5].map(i=>{const k=Math.max(0,(e.at-54-i*3)/(e.ar?128:150)),q=hatP(e,k);return[q[0],0,q[1]]}),k=>.9*(1-k),k=>[.22*(1-k),.16*(1-k),.06*(1-k),-1])}
   else if(!e.hide){const a=xf(M,[0,2.24,-.12]);GFX.gk=gk;GFX.put(SCARE.H,T3(a[0],a[1],a[2],SCS,(e.spin||0),-.80+(e.lean||0),(e.roll||0)+d+Math.sin(t*.05)*.05+clamp(-e.vx*1.0,-.3,.3)),e.fl*.05,.03);GFX.gk=0}}};
 
 /* ---------- 울음 범종 ---------- */

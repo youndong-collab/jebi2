@@ -14,9 +14,11 @@ const STAGES=[{name:'새벽 바다',ob:'새벽 바다를',next:['뒷바다','해
 // LOOP = [적의 수, 적의 체력, 편대가 나오는 빠르기, 쏘는 간격, 탄의 빠르기, 보스전 탄의 빠르기, 보스 체력, 보스가 격노하는 체력] 이 세기 1마다 늘어나는 몫
 const STEP=[0,2,4,6,7,8],LV=()=>STEP[Math.min(G?.loop||0,5)],LOOP=[.10,.20,.05,.10,.055,.04,.07,.06],lp=i=>1+LOOP[i]*LV();
 const ST=()=>STAGES[G?.stage||0],hd=()=>1+G.ph*.05+G.stage*.04;
+// 스테이지마다 적이 단단해지는 정도. 주포는 1스테이지 끝에서 거의 다 자라므로, 뒤로 갈수록 적이 버텨야 편대가 싱거워지지 않는다
+const TOUGH=[1,1.3,1.9,2.6,2.9];
 const MOVE={},DRAW={},FIRE={}; // 다른 스테이지의 적은 여기에 움직임, 그리기, 쏘기를 더한다
 
-function spawn(k,n,mv){const d=KIND[k],s=Math.random()<.5?-1:1,gap={vee:0,hover:0,carry:0,rise:7,flit:13,dash:16,leaf:9,roll:16,glide:22,chime:0,swim:0,flock:0,wisp:0,toss:9,zig:9,mask:0,rocket:0,dart:26,hop:22,drop:0,dance:11,comet:24,bound:0,uturn:22,gyro:0}[mv]??15;if(k!='b')n=Math.round(n*lp(0));for(let i=0;i<n;i++)G.es.push({k,d,rx:d.r,rz:d.r*1.15,hp:d.hp*(1+.25*G.stage)*lp(1),mv,i,n,s,t:-i*gap,x:0,y:0,z:-999,vx:0,fl:0,cd:rnd(120,50)|0,v:i&1,ph:rnd(6.28),rz0:0,ry:0,off:1})}
+function spawn(k,n,mv){const d=KIND[k],s=Math.random()<.5?-1:1,gap={vee:0,hover:0,carry:0,rise:7,flit:13,dash:16,leaf:9,roll:16,glide:22,chime:0,swim:0,flock:0,wisp:0,toss:9,zig:9,mask:0,rocket:0,dart:26,hop:22,drop:0,dance:11,comet:24,bound:0,uturn:22,gyro:0}[mv]??15;if(k!='b')n=Math.round(n*lp(0));for(let i=0;i<n;i++)G.es.push({k,d,rx:d.r,rz:d.r*1.15,hp:d.hp*TOUGH[G.stage]*lp(1),mv,i,n,s,t:-i*gap,x:0,y:0,z:-999,vx:0,fl:0,cd:rnd(120,50)|0,v:i&1,ph:rnd(6.28),rz0:0,ry:0,off:1})}
 function move(e){const t=e.t,W=F.hw,s=F.sk,px=e.x;switch(e.mv){
   case'snake':e.x=e.s*Math.sin(t*.024)*W*.68;e.z=Z(-.08)+t*.105*s;break;
   case'vee':{const o=e.i-(e.n-1)/2;e.x=e.s*W*.18+o*Math.min(2.5,W*1.5/e.n);e.z=Z(-.1)-Math.abs(o)*1.7+t*.12*s;break}
@@ -30,6 +32,8 @@ function move(e){const t=e.t,W=F.hw,s=F.sk,px=e.x;switch(e.mv){
   default:MOVE[e.mv]?.(e,t,W,s)}
   e.vx=e.x-px}
 const shoot=(x,z,a,v,c=0)=>{v*=lp(G.boss?5:4);if(G.eb.length<220&&!G.clear)G.eb.push({x,z,vx:Math.cos(a)*v*F.sk,vz:Math.sin(a)*v*F.sk,t:0,c})},aim=(x,z)=>Math.atan2(G.p.z-z,G.p.x-x);
+// 둥글게 퍼지는 탄. 제비호 쪽 g만큼은 비워 두어, 바로 옆에서 터져도 피할 틈이 있다
+const ringGap=(x,z,n,v,g,c=0)=>{const q=aim(x,z),o=rnd(1);for(let i=0;i<n;i++){const a=o+i/n*6.2832,d=a-q;if(Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))>g)shoot(x,z,a,v,c)}};
 // 지금 맞힐 수 있는 것들. 가까운 순
 const foes=(x,z)=>[...G.es.filter(e=>!e.off&&!e.dead&&!e.dying&&!e.hide),...(G.boss?.u||[]).filter(u=>!u.off)].sort((a,b)=>(a.x-x)**2+(a.z-z)**2-(b.x-x)**2-(b.z-z)**2);
 function item(x,z,w){G.it.push({x:clamp(x,-F.hw*.9,F.hw*.9),z,t:rnd(60)|0,w,id:rnd(7)|0})}
@@ -74,9 +78,10 @@ const BOSSES={
 function callBoss(id){G.warn=150;G.next=id;SND.play('off');SND.sfx('warn');const d=BOSSES[id];$('warn').innerHTML=`<b>경고</b><span>${d.nm}</span><small>${d.sb}</small>`;$('warn').className='on';msgT=1}
 function bossIn(id){const d=BOSSES[id],e={k:'B',id,d,rx:d.rx,rz:d.rz,hp:d.hp*lp(6),max:d.hp*lp(6),x:0,y:-20,z:Z(.3),t:0,at:0,ai:0,rest:20,sd:Math.random()<.5?-1:1,u:[],fl:0,vx:0,ph:0,off:1,on:0};G.boss=e;G.es.push(e);SND.play(ST().songs[id==ST().mid?1:3]);return e}
 function boss(b){const px=b.x,d=b.d;if(!b.on){if(d.enter(b,b.t)){b.on=1;b.off=0;b.y=0;b.spin=0;b.roll=0}b.vx=b.x-px;return}
-  const R=b.hp<b.max*(.45+LOOP[7]*LV())||b.rage?1:0;if(R&&!b.R){b.R=1;SND.sfx('laser');G.shake=10;part({x:b.x,y:.3,z:b.z,s:1,ds:.5,life:26,k:2,r:4,g:.8,b:.4,pr:.12})}
+  const R=b.hp<b.max*(.45+LOOP[7]*LV())||b.rage?1:0;if(R&&!b.R){b.R=1;if(!G.dev){item(b.x,b.z+1.5,1);if(G.p.pow<6)item(b.x+(b.x>0?-2.8:2.8),b.z+.6,0)}SND.sfx('laser');G.shake=10;part({x:b.x,y:.3,z:b.z,s:1,ds:.5,life:26,k:2,r:4,g:.8,b:.4,pr:.12})}
   if(b.bu&&b.t%9==0){b.bu--;shoot(b.x,b.z+1,aim(b.x,b.z+1),.12);SND.sfx('guard')}
-  if(b.rest>0){b.rest--;go(b,Math.sin(b.t*.013)*F.hw*.3,Z(.22),.03);d.idle?.(b)}else if(d.acts[b.ai%d.acts.length](b,b.at++,b.R|0)){b.ai++;b.at=0;b.rest=(R?26:40)-LV()*3}b.off=b.hide?1:0;b.vx=b.x-px}
+  if(b.rest>0){b.rest--;go(b,Math.sin(b.t*.013)*F.hw*.3,Z(.22),.03);d.idle?.(b)}else{if(!b.at)b.ar=b.R|0; // 격노한 박자는 다음 행동부터 쓴다. 행동 도중에 바뀌면 순서가 어긋난다
+    if(d.acts[b.ai%d.acts.length](b,b.at++,b.ar)){b.ai++;b.at=0;b.rest=(R?26:40)-LV()*3}}b.off=b.hide?1:0;b.vx=b.x-px}
 function bossDie(e){const n=++e.dt,mid=e.id==ST().mid;if(mid){e.y-=.0016*n;e.spin=(e.spin||0)+n*.0011;e.z+=.02;e.roll=Math.sin(n*.09)*.5}if(n%7==0){boom(e.x+rnd(3,-3),e.z+rnd(3.2,-3.2),rnd(1.3,.7),n%14?null:e.d.col,e.y);SND.sfx('boom');G.shake=8}
   if(n<=105)return;e.dead=1;G.boss=null;G.score+=e.d.sc;for(let i=0;i<4;i++)boom(e.x+rnd(1.5,-1.5),e.z+rnd(1.5,-1.5),2.6,e.d.col,e.y);SND.sfx('big');GFX.flash=.75;G.shake=26;G.slow=mid?20:40;
   if(G.dev){DV.tg='one';devTargets();devUI();return}
