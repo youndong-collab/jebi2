@@ -43,7 +43,7 @@ const CITY=(()=>{const L={TL:80,GY:.5,tile:null,LS:80/12,cx:(am,s)=>am*Math.sin(
   /* 궁궐 */
   const base=(M,a,b,y,h)=>M.box(0,y+h/2,0,2*a,h,2*b,gran);
   L.hall=(()=>{const M=new Mesh(8);base(M,8.2,6.4,0,.45);base(M,7.2,5.3,.45,.45);for(const s of[-1,1])for(let i=0;i<8;i++)M.box(-7+i*2,1.1,s*5.2,.14,.5,.14,gran);M.box(0,.42,6.7,3.2,.5,1.4,gran);walls(M,0,.9,-.4,5.4,1.7,3.6,0,wins[2]);roof(M,0,2.5,-.4,6.6,4.7,1.9,0,{pal:1,D:7,n:12});walls(M,0,3.2,-.4,3.9,1.25,2.2,0,wins[2]);roof(M,0,4.35,-.4,5.1,3.2,1.75,0,{pal:1,D:7,n:12});return M})();
-  L.annex=(()=>{const M=new Mesh(60);base(M,4.0,2.7,0,.35);walls(M,0,.35,0,3.3,1.35,1.8,0,wins[2]);roof(M,0,1.6,0,4.1,2.45,1.35,0,{pal:1,D:5,n:8});return M})();
+  L.annex=(()=>{const M=new Mesh(100);base(M,4.0,2.7,0,.35);walls(M,0,.35,0,3.3,1.35,1.8,0,wins[2]);roof(M,0,1.6,0,4.1,2.45,1.35,0,{pal:1,D:5,n:8});return M})();
   L.gate=(()=>{const M=new Mesh(10);base(M,5.2,1.7,0,1.9);for(const x of[-2.6,0,2.6])M.box(x,.7,1.72,1.3,1.5,.05,H('#1a1414','#000000'));walls(M,0,1.9,0,3.9,.9,1.2,0,wins[2]);roof(M,0,2.6,0,5.0,2.0,1.05,0,{pal:1,D:6,n:10});walls(M,0,3.0,0,3.0,.95,.8,0,wins[2]);roof(M,0,3.75,0,4.1,1.6,1.1,0,{pal:1,D:6,n:10});return M})();
   const rampart=(M,x0,x1)=>{const w=x1-x0,x=(x0+x1)/2;M.box(x,1.35,0,w,2.7,2.3,stone);M.box(x,2.74,0,w,.12,2.5,gran);const n=Math.round(w/1.25);for(let i=0;i<n;i++)M.box(x0+(i+.5)*w/n,3.12,1.0,w/n*.76,.72,.42,gran);M.box(x,2.98,-1.05,w,.42,.24,gran)};
   L.fort=(()=>{const M=new Mesh(30);rampart(M,-5,5);return M})();
