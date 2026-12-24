@@ -1,6 +1,7 @@
 'use strict';
 /* 무기 : 주포 1~6단계와 보조무기 0~6번 각 1~6단계. 규칙과 단계별 수치는 1편을 따르고, 표현은 입체로 새로 만들었다
-   G.sub = {id 번호, lv 단계, am 남은 탄, prev 탄이 떨어지기 전의 번호} */
+   G.sub = {id 번호, lv 단계, am 남은 탄}
+   탄을 다 쓰면 같은 무기의 한 단계 아래로 내려가 절반의 탄으로 시작하고, 1단계에서 다 쓰면 0번이 된다. 같은 무기를 집으면 한 단계 오르고 탄이 가득 찬다 */
 const WN=['바람개비','깃털 유도탄','달 방패','번개','물결파','불꽃','종소리'],FN=['회오리 제비','깃털 제비','달빛 제비','번개 제비','물결 제비','불새','범종 제비','황금 제비'];
 const WG=[[.75,1.5,.45],[.35,1.6,.8],[.95,1.05,1.7],[1.9,1.5,.55],[.35,.95,2.1],[2.2,.85,.25],[.4,1.6,1.45],[2.2,1.5,.45]]; // 빛깔 (7은 황금 제비)
 const A=(v,...a)=>a[v-1],SD=1.7,PX=.115; // SD 2편 적의 체력에 맞춘 피해 배율, PX 1편 1픽셀의 크기
@@ -11,11 +12,12 @@ const formId=()=>!G?-1:G.sub.lv==6?G.sub.id:G.p.pow==6?7:-1,shipMesh=()=>{const 
 function transform(i){const p=G.p;say(FN[i],i==7?'주포 최고 단계':WN[i]+' 최고 단계',130);SND.sfx('max');G.shake=Math.max(G.shake,8);p.morph=40;GFX.flash=Math.max(GFX.flash,.22);const c=WG[i];
   for(let k=0;k<3;k++)part({x:p.x,y:.1,z:p.z,s:.5+k*.5,ds:.34+k*.1,life:34+k*6,k:2,r:c[0]*1.7,g:c[1]*1.7,b:c[2]*1.7,pr:.10});for(let k=0;k<34;k++){const a=k/34*6.283,q=FIVE[k%4],v=rnd(.34,.18);part({k:4,x:p.x,z:p.z,vx:Math.cos(a)*v,vz:Math.sin(a)*v,s:.07,st:9,life:rnd(44,26)|0,r:q[0]*2.4,g:q[1]*2.4,b:q[2]*2.4,dr:.955})}}
 function takeP(){const p=G.p,o=formId();p.inv=Math.max(p.inv,180);p.sh=180;if(p.pow<6){p.pow++;const n=formId();if(n==7&&o!=7)transform(7);else toast(`주포 ${p.pow}단계 · 3초 무적`)}else{G.score+=1500;toast('3초 무적 · +1,500')}hud()}
-function takeSub(id){const S=G.sub,same=S.id==id||(S.id==0&&S.prev==id&&S.prev!=null),o=S.lv,was=formId();let v=same?Math.min(6,S.lv+1):Math.max(1,S.lv-2);
-  const am=id==0?0:id==2?Math.min(60,(S.id==id?S.am:0)+18+v*3):Math.min(99,(S.id==id?S.am:15)+50);G.sub={id,lv:v,am};const now=formId();
-  if(now>=0&&now!=was&&now<7)transform(now);else{toast(`${id}번 ${WN[id]} ${v}단계${v<o?` · ${o-v}단계 내려감`:v>o?' · 한 단계 올라감':''}`);SND.sfx(v<o?'down':'item')}
+const FULL=id=>id==0?0:id==2?60:99,HALF=id=>Math.ceil(FULL(id)/2);
+function takeSub(id){const S=G.sub,same=S.id==id,o=S.lv,was=formId();let v=same?Math.min(6,S.lv+1):Math.max(1,S.lv-2);
+  G.sub={id,lv:v,am:same?FULL(id):id==2?HALF(id):id?65:0};const now=formId();
+  if(now>=0&&now!=was&&now<7)transform(now);else{toast(`${id}번 ${WN[id]} ${v}단계${v<o?` · ${o-v}단계 내려감`:v>o?' · 한 단계 올라감':same&&id?' · 탄 가득':''}`);SND.sfx(v<o?'down':'item')}
   G.p.sc=0;hud()}
-function useAmmo(n){const S=G.sub;if(!S.id||(G.dev&&DV.inf))return;S.am-=n;if(S.am<=.001){G.sub={id:0,lv:S.lv,am:0,prev:S.id};toast(`${WN[S.id]} 탄을 다 썼습니다`)}hudLater=1}
+function useAmmo(n){const S=G.sub;if(!S.id||(G.dev&&DV.inf))return;S.am-=n;if(S.am<=.001){if(S.lv>1){G.sub={id:S.id,lv:S.lv-1,am:HALF(S.id)};toast(`${WN[S.id]} ${S.lv-1}단계로 내려감`)}else{G.sub={id:0,lv:1,am:0};toast(`${WN[S.id]} 탄을 다 썼습니다`)}SND.sfx('down')}hudLater=1}
 
 /* ---------- 쏘기 ---------- */
 // on : 0 쏘지 않음, 1 화면을 누르는 동안(표적이 있을 때만 탄을 쓴다), 2 보조무기 단추를 직접 누름(언제나 쏜다)

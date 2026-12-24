@@ -43,6 +43,9 @@ body{position:fixed;inset:0}
 #ui button:hover{border-color:#ffe6a0}button:focus-visible{outline:3px solid #8fe9ff;outline-offset:2px}
 #logo{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 5vh);transform:translateX(-50%);width:min(88vw,82vh,760px);pointer-events:none;filter:drop-shadow(0 6px 18px #14082a90)}
 @media(max-height:480px){#ui.title{flex-direction:row;align-items:flex-end;padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}#ui.title .sub{display:none}#ui.title button.go{padding:12px 34px}}
+#end{position:fixed;inset:0;pointer-events:none;text-align:center;text-shadow:0 1px 3px #041028,0 0 14px #041028}#cap{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 9%);margin:0;padding:0 24px;font-size:clamp(20px,5vmin,34px);font-weight:700;line-height:1.55;opacity:0;transition:opacity .9s}#cap.on{opacity:1}#skip{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 3.5%);font-size:15px;opacity:0;transition:opacity .3s}#skip.on{opacity:.9}
+#ui.fin{justify-content:flex-end;background:linear-gradient(#0000 38%,#060c24c8 62%);animation:fin 1.4s}@keyframes fin{from{opacity:0}}#ui.fin h2{font-size:44px;letter-spacing:.1em;text-indent:.1em;text-shadow:0 2px 12px #041028}#ui dl{margin:2px 0 6px;display:grid;gap:5px;width:min(300px,80vw)}#ui dl div{display:flex;justify-content:space-between;gap:16px}#ui dt{color:#ffe2a4;font-weight:600}#ui dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+@media(min-aspect-ratio:1/1){#cap{bottom:calc(env(safe-area-inset-bottom) + 8%)}#cap br{display:none}#skip{bottom:calc(env(safe-area-inset-bottom) + 2.5%)}#ui.fin{justify-content:center;padding-left:56vw;background:linear-gradient(90deg,#0000 42%,#060c24c0 74%)}}@media(max-height:740px) and (max-aspect-ratio:1/1){#ui.fin{gap:7px;font-size:14px}#ui.fin h2{font-size:32px}#ui.fin .sub{margin:0}#ui dl{gap:1px;margin:0}#ui.fin button.go{padding:11px 34px}}@media(max-height:480px){#ui.fin{gap:6px;font-size:14px}#ui.fin h2{font-size:28px}#ui dl{gap:0}#ui.fin button.go{padding:9px 30px}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -51,15 +54,16 @@ body{position:fixed;inset:0}
 <canvas id="logo" hidden role="img" aria-label="제비호 2"></canvas>
 <div id="hud" class="off"><div id="score">0</div><div id="ships"></div><div id="arm"></div><div id="boss"><span></span><i><b></b></i></div><div id="msg" role="status"></div><div id="toast" role="status"></div><div id="warn"></div><div id="fps"></div></div>
 <button id="pb" type="button" hidden aria-label="일시정지">❚❚</button>
+<div id="end" hidden><p id="cap" role="status"></p><small id="skip">한 번 더 누르면 건너뜁니다</small></div>
 <div id="dev" hidden></div>
 <div id="ui"><p>제비호를 준비하고 있습니다…</p></div>
 <script src="js/gl.js?v=5ff586f336"></script>
 <script src="js/models.js?v=d692fb4e50"></script>
 <script src="js/ships.js?v=3944454e96"></script>
-<script src="js/audio.js?v=d207b3b607"></script>
-<script src="js/weapons.js?v=81449f7b51"></script>
-<script src="js/stage.js?v=a5fc2d958e"></script>
-<script src="js/land.js?v=53b37c5f43"></script>
+<script src="js/audio.js?v=9f01cb6b48"></script>
+<script src="js/weapons.js?v=098b4029de"></script>
+<script src="js/stage.js?v=f8feb4dbd7"></script>
+<script src="js/land.js?v=81772ce7fb"></script>
 <script src="js/stagetwo.js?v=a261d067b7"></script>
 <script src="js/city.js?v=a608cb9767"></script>
 <script src="js/stagethree.js?v=4ec6637482"></script>
@@ -67,7 +71,8 @@ body{position:fixed;inset:0}
 <script src="js/stagefour.js?v=cc5053eef0"></script>
 <script src="js/starsea.js?v=a2045cbaca"></script>
 <script src="js/stagefive.js?v=dcdceb6b03"></script>
-<script src="js/dev.js?v=b91a6acbcc"></script>
-<script src="js/game.js?v=3a6aaa54bf"></script>
+<script src="js/ending.js?v=cf39661aab"></script>
+<script src="js/dev.js?v=a8079f132c"></script>
+<script src="js/game.js?v=74b0f951db"></script>
 </body>
 </html>

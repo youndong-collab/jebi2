@@ -98,7 +98,7 @@ function stepClear(p){const c=++G.clear;p.inv=9;p.sh=0;for(const o of G.it){o.x+
   if(c==CL.cam){if(!ST().land)for(let z=-130;z>-270;z-=rnd(17,9))addIsle(z);G.mates=[-1,1,-2,2].map((s,i)=>({x:s*3.4,z:p.z+16+i*3,y:-2,s,vx:0}))}
   if(c>CL.cam)view.c=Math.min(1,(view.c||0)+1/130);for(const m of G.mates){const k=Math.abs(m.s),ox=m.x;m.x+=(p.x+m.s*(F.asp<1?1.9:2.6)-m.x)*.028;m.z+=(p.z+k*2.3-m.z)*.022;m.y+=(-.15*k-m.y)*.02;m.vx=m.x-ox}
   if(c>CL.warp){G.warp=1+ease((c-CL.warp)/110)*4.2;if(c%2)part({k:4,x:p.x+rnd(1)<.5?rnd(13,3)*(Math.random()<.5?-1:1):0,y:rnd(6,-4),z:p.z-46,vz:1.5,s:.05,st:26,life:44,r:1.2,g:1.1,b:.9,dr:1})}
-  if(c>CL.end-70)GFX.flash=Math.max(GFX.flash,((c-CL.end+70)/70)**2*1.6);if(c==CL.end-150)$('warn').classList.remove('on');if(c>=CL.end){GFX.flash=.9;STAGES[G.stage+1]&&!G.dev?openStage(G.stage+1,0):over(1)}}
+  if(c>CL.end-70)GFX.flash=Math.max(GFX.flash,((c-CL.end+70)/70)**2*1.6);if(c==CL.end-150)$('warn').classList.remove('on');if(c>=CL.end){GFX.flash=.9;STAGES[G.stage+1]&&!G.dev?openStage(G.stage+1,0):G.dev?over(1):startEnd()}}
 // 스테이지를 연다 : 낮게 나는 시점에서 시작해 위로 떠오르며 전투 시점이 된다
 const INTRO=190;
 function openStage(n,ph){const p=G.p;Object.assign(G,{stage:n,ph,mx:ph,gw:ph?.95:.15,wt:-30,wi:0,clear:0,warn:0,warp:1,intro:INTRO,mates:[],es:[],eb:[],ms:[],it:[],bolts:[],rings:[],lz:[],boss:null});Object.assign(p,{x:0,z:F.bot-F.L*.2,vx:0,vz:0,inv:INTRO+60,sh:0,dead:0,enter:0,tr:[[],[],[],[]]});G.camx=0;view.k=1;view.c=1;parts=[];waves=[];scenery(1);$('warn').className='';SND.play(ST().songs[ph*2]);say(ST().name,`STAGE ${n+1}-${ph+1}`,250);hud()}
