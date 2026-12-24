@@ -13,7 +13,7 @@ const STAGES=[{name:'새벽 바다',ob:'새벽 바다를',next:['뒷바다','해
 const ST=()=>STAGES[G?.stage||0],hd=()=>1+G.ph*.05+G.stage*.04;
 const MOVE={},DRAW={},FIRE={}; // 다른 스테이지의 적은 여기에 움직임, 그리기, 쏘기를 더한다
 
-function spawn(k,n,mv){const d=KIND[k],s=Math.random()<.5?-1:1,gap={vee:0,hover:0,carry:0,rise:7,flit:13,dash:16,flock:0,wisp:0,toss:9,zig:9,mask:0,rocket:0,dart:26,hop:22,drop:0}[mv]??15;for(let i=0;i<n;i++)G.es.push({k,d,rx:d.r,rz:d.r*1.15,hp:d.hp*(1+.25*G.stage),mv,i,n,s,t:-i*gap,x:0,y:0,z:-999,vx:0,fl:0,cd:rnd(120,50)|0,v:i&1,ph:rnd(6.28),rz0:0,ry:0,off:1})}
+function spawn(k,n,mv){const d=KIND[k],s=Math.random()<.5?-1:1,gap={vee:0,hover:0,carry:0,rise:7,flit:13,dash:16,leaf:9,roll:16,glide:22,chime:0,swim:0,flock:0,wisp:0,toss:9,zig:9,mask:0,rocket:0,dart:26,hop:22,drop:0}[mv]??15;for(let i=0;i<n;i++)G.es.push({k,d,rx:d.r,rz:d.r*1.15,hp:d.hp*(1+.25*G.stage),mv,i,n,s,t:-i*gap,x:0,y:0,z:-999,vx:0,fl:0,cd:rnd(120,50)|0,v:i&1,ph:rnd(6.28),rz0:0,ry:0,off:1})}
 function move(e){const t=e.t,W=F.hw,s=F.sk,px=e.x;switch(e.mv){
   case'snake':e.x=e.s*Math.sin(t*.024)*W*.68;e.z=Z(-.08)+t*.105*s;break;
   case'vee':{const o=e.i-(e.n-1)/2;e.x=e.s*W*.18+o*Math.min(2.5,W*1.5/e.n);e.z=Z(-.1)-Math.abs(o)*1.7+t*.12*s;break}
@@ -70,7 +70,7 @@ function bossIn(id){const d=BOSSES[id],e={k:'B',id,d,rx:d.rx,rz:d.rz,hp:d.hp,max
 function boss(b){const px=b.x,d=b.d;if(!b.on){if(d.enter(b,b.t)){b.on=1;b.off=0;b.y=0;b.spin=0;b.roll=0}b.vx=b.x-px;return}
   const R=b.hp<b.max*.45||b.rage?1:0;if(R&&!b.R){b.R=1;SND.sfx('laser');G.shake=10;part({x:b.x,y:.3,z:b.z,s:1,ds:.5,life:26,k:2,r:4,g:.8,b:.4,pr:.12})}
   if(b.bu&&b.t%9==0){b.bu--;shoot(b.x,b.z+1,aim(b.x,b.z+1),.12);SND.sfx('guard')}
-  if(b.rest>0){b.rest--;go(b,Math.sin(b.t*.013)*F.hw*.3,Z(.22),.03)}else if(d.acts[b.ai%d.acts.length](b,b.at++,b.R|0)){b.ai++;b.at=0;b.rest=R?26:40}b.off=b.hide?1:0;b.vx=b.x-px}
+  if(b.rest>0){b.rest--;go(b,Math.sin(b.t*.013)*F.hw*.3,Z(.22),.03);d.idle?.(b)}else if(d.acts[b.ai%d.acts.length](b,b.at++,b.R|0)){b.ai++;b.at=0;b.rest=R?26:40}b.off=b.hide?1:0;b.vx=b.x-px}
 function bossDie(e){const n=++e.dt,mid=e.id==ST().mid;if(mid){e.y-=.0016*n;e.spin=(e.spin||0)+n*.0011;e.z+=.02;e.roll=Math.sin(n*.09)*.5}if(n%7==0){boom(e.x+rnd(3,-3),e.z+rnd(3.2,-3.2),rnd(1.3,.7),n%14?null:e.d.col,e.y);SND.sfx('boom');G.shake=8}
   if(n<=105)return;e.dead=1;G.boss=null;G.score+=e.d.sc;for(let i=0;i<4;i++)boom(e.x+rnd(1.5,-1.5),e.z+rnd(1.5,-1.5),2.6,e.d.col,e.y);SND.sfx('big');GFX.flash=.75;G.shake=26;G.slow=mid?20:40;
   if(G.dev){DV.tg='one';devTargets();devUI();return}
@@ -106,16 +106,20 @@ function stepIntro(){const k=INTRO-G.intro--;view.c=1-ease((k-45)/130);if(!G.int
 
 /* ---------- 그리기 ---------- */
 const MOTHS=[MOTH.W,(()=>{const M=new Mesh(64),W=MOTH.W;M.v=W.v.map((v,i)=>i%8==0||i%8==3?-v:v);for(let i=0;i<W.t.length;i+=3)M.t.push(W.t[i],W.t[i+2],W.t[i+1]);return M})()];
-function drawFoes(t){for(const e of G.es){if(e.t<0)continue;const w=Math.sin(t*.09+e.ph),bz=clamp(-e.vx*2.4,-.6,.6)+w*.1,T=M4.trs;
+// 땅을 딛는 적의 그림자 : 싸우는 높이는 땅보다 16이나 위라서, 그대로 두면 내려앉아도 그림자가 멀리 떨어진다.
+// 화면에서 발이 닿아 보이는 땅을 찾아, 그 자리에 서 있는 것으로 보고 그림자를 드리운다. foot 발의 높이, lift 그림이 높이를 따로 갖지 않을 때 뛰어오른 높이
+const landY=(x,z)=>{if(ST().land!=3)return SEA+(ST().land?.5:0);const L=GORGE,o=lands.find(o=>z>=o.z&&z<o.z+L.TL);if(!o)return SEA+1;const s=z-o.z;let c=1.7*ease((L.dist(o.t,x,s)-3.4)/1.8)*ease((Math.abs(x-L.path(o.t,s))-.9)/1.2);if(o.t==4)c*=ease(L.yard(x,s)/2);return SEA+L.GY+L.high(o.t,x,s)+c};
+const stand=(x,z,y,foot,lift=0)=>{const e=GFX.eye,b=Math.min(0,y||0)+foot;if(view.k<1||view.c>.01)return 0;let k=1.25;for(let i=0;i<3;i++)k=(e[1]-landY(e[0]+(x-e[0])*k,e[2]+(z-e[2])*k)-lift*1.25)/(e[1]-b);return k};
+function drawFoes(t){const lw=ST().land==3?1.9:1;for(const e of G.es){if(e.t<0)continue;const w=Math.sin(t*.09+e.ph),bz=clamp(-e.vx*2.4,-.6,.6)+w*.1,T=M4.trs;
     if(e.k=='k'){GFX.put(KITE[e.v],T(e.x,e.y,e.z,.92,(e.spin||0)+w*.08,.42+w*.06,bz),e.fl,0);tail(e,8,.30,.085,e.y,1.05)}
     else if(e.k=='l'){GFX.put(LANT,T(e.x,e.y+w*.12,e.z,1.12,t*.012+e.ph,.62,bz+w*.12),e.fl,.55+.2*Math.sin(t*.13+e.ph));GFX.sp(1,e.x,.1,e.z,2.3,.55,.2,.12,.8,0);const P=[...Array(5)].map((_,i)=>[e.x+Math.sin(t*.1-i*.8)*.05*i,-.4-i*.05,e.z+.75+i*.18]);GFX.ribbon(P,()=>.07,k=>[.75,.08,.08,1])}
     else if(e.k=='r'){const a=Math.atan2(e.vx,.12)*.7;GFX.put(RAY,T(e.x,e.y,e.z,.98,Math.PI+a,-.35,-bz+Math.sin(t*.2+e.ph)*.12),e.fl,0);tail(e,12,.27,.05,0,.9,[[.95,.4,.5],[1,.8,.4]])}
     else if(e.k=='m'){const f=.25+.75*Math.sin(t*.42+e.ph),a=Math.PI+clamp(-e.vx*2,-.6,.6);GFX.put(MOTH.B,T(e.x,.1,e.z,1,a,-.3,0),e.fl,0);for(const s of[0,1])GFX.put(MOTHS[s],T(e.x,.1,e.z,1,a,-.3,(s?-1:1)*f*.95),e.fl,.12)}
     else if(e.k=='b'){GFX.put(BEETLE,T(e.x,.1,e.z,1.12,Math.PI+clamp(e.vx*3,-.4,.4),-.45,bz),e.fl*.3,.05);GFX.sp(1,e.x,.4,e.z,1.9,.55,.42,.12,.6+.25*Math.sin(t*.12),0)}
-    else if(e.k=='a'){if(e.t<34){const k=e.t/34;GFX.ribbon([[e.x,.1,Z(0)],[e.x,.1,Z(.95)]],()=>.05,()=>[1.3*k,.22*k,.12*k,-1])}else{GFX.put(ARROW,T(e.x,.1,e.z,1.05,Math.PI,0,t*.2),e.fl,.2);GFX.ribbon([[e.x,.1,e.z-.8],[e.x,.1,e.z-3.6]],k=>.20*(1-k),k=>[2.2*(1-k),.7*(1-k),.18*(1-k),-1]);GFX.sp(1,e.x,.1,e.z+1.2,.8,1.6,.6,.2,.9,0)}}
+    else if(e.k=='a'){if(e.t<34){const k=e.t/34;GFX.ribbon([[e.x,.1,Z(0)],[e.x,.1,Z(.95)]],()=>.05*lw,()=>[1.3*k,.22*k,.12*k,-1])}else{GFX.put(ARROW,T(e.x,.1,e.z,1.05,Math.PI,0,t*.2),e.fl,.2);GFX.ribbon([[e.x,.1,e.z-.8],[e.x,.1,e.z-3.6]],k=>.20*(1-k),k=>[2.2*(1-k),.7*(1-k),.18*(1-k),-1]);GFX.sp(1,e.x,.1,e.z+1.2,.8,1.6,.6,.2,.9,0)}}
     else if(e.k=='t'){GFX.put(TOP,T(e.x,.1,e.z,1.1,t*.5,.55+w*.08,w*.16),e.fl*.4,.05);GFX.sp(1,e.x,.1,e.z,1.5,.35,.2,.3,.7,2,0,1,.06)}
     else if(DRAW[e.k])DRAW[e.k](e,t,w,bz);else(e.d.draw||drawBoss)(e,t)}
-  for(const l of G.lz){const x=l.o.x+(l.dx||0),z=l.o.z+l.dz,at=(a,r)=>[x+Math.cos(a)*r,.2,z+Math.sin(a)*r],R=F.L*1.25;if(l.t<=l.warn){const k=l.t/l.warn,f=.55+.45*Math.sin(l.t*.5);GFX.ribbon([at(l.a,0),at(l.a,R)],()=>.06,()=>[1.7*f,.25*f,.18*f,-1]);GFX.ribbon([at(l.end,0),at(l.end,R)],()=>.03,()=>[.7,.35,.12,-1]);
+  for(const l of G.lz){const x=l.o.x+(l.dx||0),z=l.o.z+l.dz,at=(a,r)=>[x+Math.cos(a)*r,.2,z+Math.sin(a)*r],R=F.L*1.25;if(l.t<=l.warn){const k=l.t/l.warn,f=.55+.45*Math.sin(l.t*.5);GFX.ribbon([at(l.a,0),at(l.a,R)],()=>.06*lw,()=>[1.7*f,.25*f,.18*f,-1]);GFX.ribbon([at(l.end,0),at(l.end,R)],()=>.03*lw,()=>[.7,.35,.12,-1]);
         const P=[];for(let i=0;i<=14;i++)P.push(at(mix(l.a,l.end,i/14*k),6.5));GFX.ribbon(P,()=>.045,q=>[.9*(1-q*.6),.35*(1-q*.6),.12,-1]);GFX.sp(1,x,.3,z,.5+1.5*k,1.8*k,.5*k,.3*k,1,0)}
       else{const q=Math.min(1,(l.t-l.warn)/6)*Math.min(1,(l.warn+l.life-l.t)/8+.15),w=l.w*q*(1+.12*Math.sin(t*1.9)),L=(W,c)=>GFX.ribbon([at(l.a,0),at(l.a,R*.3),at(l.a,R)],()=>W,()=>[...c,-1]);L(w*2.6,[.55,.06,.05]);L(w*1.35,[1.6,.30,.16]);L(w*.55,[3.2,2.2,1.5]);GFX.sp(1,x,.3,z,2.3*q,3,.9,.5,1,0)}}
   for(const m of G.mates||[]){GFX.put(SHIP,M4.trs(m.x,m.y+Math.sin(t*.06+m.s)*.12,m.z,.86,0,0,clamp(-m.vx*5,-.6,.6)),0,.3);SHIP.jets.forEach((j,i)=>{const a=[m.x+j[0]*.86,m.y+j[1]*.86,m.z+j[2]*.86];GFX.ribbon([a,[a[0],a[1],a[2]+.9]],k=>.075*(1-k*.7),k=>[.5*(1-k),1.1*(1-k),2.1*(1-k),-1])});const c=FIVE[(m.s+4)%4];for(const s of[0,1]){const q=SHIP.tips[s];GFX.ribbon([0,1,2,3,4].map(i=>[m.x+q[0]*.86,m.y+q[1]*.86,m.z+q[2]*.86+i*1.1]),k=>.045*(1-k*.4),k=>[...mul(c,.6*(1-k)),-1])}}}

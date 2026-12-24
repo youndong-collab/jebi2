@@ -35,7 +35,7 @@ Object.assign(DRAW,{
  s(e,t){const a=Math.atan2(-e.vx,-(e.vz||.2));GFX.put(SPAR,T3(e.x,e.y+.1,e.z,1.02,a,0,clamp(-e.vx*1.5,-.5,.5),.98*(.25+.95*Math.sin(t*.62+e.i*1.3))),e.fl,.06)},
  c(e,t){const a=Math.atan2(-e.vx,-.22);GFX.put(CROW,T3(e.x,e.y+.1,e.z,1.12,a,0,clamp(-e.vx*1.5,-.6,.6),1.1*(.3+.85*Math.sin(t*.34+e.i*1.3))),e.fl,.08)},
  d(e,t){const a=e.hd??Math.PI,l=.35*(e.dr||0);GFX.put(DFLY.B,T3(e.x,.1,e.z,1.12,a,-l*.4,0),e.fl,.12);for(const k of[0,1])GFX.put(DFLY.W,T3(e.x,.1,e.z,1.12,a,-l*.4,0,1.12*Math.sin(t*2.3+k*1.5+e.ph)),e.fl,.10);if(e.dr>.2)GFX.ribbon([[e.x,.05,e.z],[e.x-e.vx*5,.05,e.z+Math.cos(a)*2.2*e.dr]],k=>.12*(1-k),k=>[1.4*(1-k),.35*(1-k),.2*(1-k),-1])},
- g(e,t){const q=e.sq||0,u=clamp(e.y/1.2,0,1),a=Math.PI+clamp(e.vx*3,-.7,.7);GFX.put(HOPR.B,T3(e.x,e.y+.1,e.z,1.12,a,-.25*u,0,1.12*(1-.35*q)),e.fl,.07);if(u>.1)GFX.put(HOPR.W,T3(e.x,e.y+.1,e.z,1.12*u,a,-.25*u,0,1.12*(.4+.8*Math.sin(t*1.7+e.ph))),e.fl,.12)},
+ g(e,t){GFX.gk=stand(e.x,e.z,e.y,-.27);const q=e.sq||0,u=clamp(e.y/1.2,0,1),a=Math.PI+clamp(e.vx*3,-.7,.7);GFX.put(HOPR.B,T3(e.x,e.y+.1,e.z,1.12,a,-.25*u,0,1.12*(1-.35*q)),e.fl,.07);if(u>.1)GFX.put(HOPR.W,T3(e.x,e.y+.1,e.z,1.12*u,a,-.25*u,0,1.12*(.4+.8*Math.sin(t*1.7+e.ph))),e.fl,.12);GFX.gk=0},
  j(e,t){e.sp=(e.sp||0)*.9;const p=clamp(1-e.cd/40,0,1);GFX.put(JARM,T3(e.x,.1,e.z,1.10+.10*e.sp+.05*p*Math.sin(t*.8),t*.022+e.ph,.0,0),e.fl*.4,.02);GFX.sp(1,e.x,.9,e.z+.1,1.0+.9*p,.9+1.6*p,.35+.5*p,.10,.8,0)}});
 
 /* ---------- 허수아비 ---------- */
@@ -72,13 +72,13 @@ BOSSES.scare={nm:'허수아비',sb:'들판을 지키다 제정신을 잃었습�
   function crows(b,t,R){go(b,Math.sin(b.t*.012)*F.hw*.35,Z(.20));b.roll=Math.sin(t*.16)*.16*(1-ease((t-190)/20));if(t==12||t==78||t==144){spawn('c',R?6:5,'swoop');SND.sfx('feather')}if(t%66==52)PT.fan3(b,R);if(t>214){b.roll=0;return true}},
   // 팔을 바람개비처럼 돌리며 두 소매에서 흩뿌린다
   function wheel(b,t,R){go(b,0,Z(.24));const k=ease(t/40)*(1-ease((t-196)/30));b.wh=(b.wh||0)+k*.115*b.sd;b.roll=b.wh;if(t>44&&t<196&&t%(R?11:13)==0){for(const s of[0,3.1416]){const a=-b.wh+s;shoot(b.x+Math.cos(a)*3.1,b.z+Math.sin(a)*2.6,a+b.sd*-.55,.080,s?1:0)}SND.sfx('guard')}if(t>228){b.wh=b.roll=0;b.sd*=-1;return true}}],
- draw(e,t){const rage=e.R?.10+.08*Math.sin(t*.2):0,d=e.dying?Math.sin(t*.9)*.08:0,M=scM({...e,roll:(e.roll||0)+d+Math.sin(t*.05)*.05});if(!e.hide)GFX.put(SCARE.M,M,e.fl*.05,.03+rage);
+ draw(e,t){const rage=e.R?.10+.08*Math.sin(t*.2):0,d=e.dying?Math.sin(t*.9)*.08:0,M=scM({...e,roll:(e.roll||0)+d+Math.sin(t*.05)*.05});const gk=stand(e.x,e.z+3.2,e.y,-2.6);GFX.gk=gk;if(!e.hide)GFX.put(SCARE.M,M,e.fl*.05,.03+rage);GFX.gk=0;
   if(e.path){const k=Math.min(1,e.path/34),P=[];for(let i=0;i<=40;i++){const q=hatP(e,i/40*k);P.push([q[0],.1,q[1]])}GFX.ribbon(P,()=>.05+.02*Math.sin(t*.5),q=>[1.5,.4*(1+q),.2,-1]);GFX.ribbon(P,()=>1.5,()=>[.09,.02,.02,-1])}
   if(e.mk&&e.y>.05){const s=1+.1*Math.sin(t*.4),k=1-e.y/8;GFX.sp(1,e.mk[0],.05,e.mk[1],2.7*s,1.5*k,.32*k,.18*k,1,2,0,1,.07);GFX.sp(1,e.mk[0],.05,e.mk[1],2.3*k,.35,.05,.03,1,0)}
   // 팔 끝에 매단 오색 천
   if(!e.hide)for(const s of[-1,1])for(const[i,o]of[2.45,2.05].entries()){const a=xf(M,[s*o,.40,.05]);tail({x:a[0],z:a[2],ph:s+i},9-i*2,.30,.085,a[1],.05,i?[[.95,.93,.86]]:null,t)}
-  const u=e.u.find(o=>o.hat);if(u){GFX.put(SCARE.H,T3(u.x,.2,u.z,u.s,t*.45,.35,.12),u.fl*.1,.06+rage);GFX.sp(1,u.x,.1,u.z,2.6,.30,.20,.06,.8,2,0,1,.08);GFX.ribbon([0,1,2,3,4,5].map(i=>{const k=Math.max(0,(e.at-54-i*3)/(e.R?128:150)),q=hatP(e,k);return[q[0],0,q[1]]}),k=>.9*(1-k),k=>[.22*(1-k),.16*(1-k),.06*(1-k),-1])}
-  else if(!e.hide){const a=xf(M,[0,2.24,-.12]);GFX.put(SCARE.H,T3(a[0],a[1],a[2],SCS,(e.spin||0),-.80+(e.lean||0),(e.roll||0)+d+Math.sin(t*.05)*.05+clamp(-e.vx*1.0,-.3,.3)),e.fl*.05,.03)}}};
+  const u=e.u.find(o=>o.hat);if(u){GFX.gk=stand(u.x,u.z,0,-2.6);GFX.put(SCARE.H,T3(u.x,.2,u.z,u.s,t*.45,.35,.12),u.fl*.1,.06+rage);GFX.gk=0;GFX.sp(1,u.x,.1,u.z,2.6,.30,.20,.06,.8,2,0,1,.08);GFX.ribbon([0,1,2,3,4,5].map(i=>{const k=Math.max(0,(e.at-54-i*3)/(e.R?128:150)),q=hatP(e,k);return[q[0],0,q[1]]}),k=>.9*(1-k),k=>[.22*(1-k),.16*(1-k),.06*(1-k),-1])}
+  else if(!e.hide){const a=xf(M,[0,2.24,-.12]);GFX.gk=gk;GFX.put(SCARE.H,T3(a[0],a[1],a[2],SCS,(e.spin||0),-.80+(e.lean||0),(e.roll||0)+d+Math.sin(t*.05)*.05+clamp(-e.vx*1.0,-.3,.3)),e.fl*.05,.03);GFX.gk=0}}};
 
 /* ---------- 울음 범종 ---------- */
 const BIGB=(()=>{const M=new Mesh(3),L=new Mesh(3),C=new Mesh(4),R=[[.10,2.02],[.70,1.98],[1.02,1.82],[1.16,1.50],[1.30,.80],[1.44,0],[1.54,-.80],[1.62,-1.45],[1.66,-1.80],[1.58,-2.0]],prof=u=>{const k=clamp(u,0,1)*(R.length-1),i=Math.min(R.length-2,k|0);return[mix(R[i][0],R[i+1][0],k-i),mix(R[i][1],R[i+1][1],k-i)]},rad=y=>{for(let i=0;i<R.length-1;i++)if(y<=R[i][1]&&y>=R[i+1][1])return mix(R[i+1][0],R[i][0],(y-R[i+1][1])/(R[i][1]-R[i+1][1]));return 1.5};

@@ -1,7 +1,7 @@
 'use strict';
 /* 입체 모형 : 모두 코드로 빚는다. 표면 무늬는 한 장의 큰 그림(아틀라스)에 그려 두고 나눠 쓴다
    모형 좌표는 게임과 같다 : +x 오른쪽, +y 위, -z 앞 */
-const ATLAS=(()=>{const w=2048,h=3072,mk=k=>{const c=document.createElement('canvas');c.width=w*k;c.height=h*k;return c},c=mk(1),m=mk(.5),x=c.getContext('2d'),y=m.getContext('2d');y.scale(.5,.5);x.fillStyle='#888';x.fillRect(0,0,w,h);y.fillStyle='#400000';y.fillRect(0,0,w,h);
+const ATLAS=(()=>{const w=2048,h=3584,mk=k=>{const c=document.createElement('canvas');c.width=w*k;c.height=h*k;return c},c=mk(1),m=mk(.5),x=c.getContext('2d'),y=m.getContext('2d');y.scale(.5,.5);x.fillStyle='#888';x.fillRect(0,0,w,h);y.fillStyle='#400000';y.fillRect(0,0,w,h);
   // 가장 낮은 빈자리부터 채운다 (16픽셀 단위)
   const top=new Array(w/16).fill(0),place=(tw,th)=>{const n=Math.ceil(tw/16);let b=[1e9,0];for(let i=0;i+n<=top.length;i++){const t=Math.max(...top.slice(i,i+n));if(t<b[0])b=[t,i]}if(b[0]+th>h)throw Error('아틀라스가 가득 찼다');top.fill(b[0]+th,b[1],b[1]+n);return[b[1]*16,b[0]]};
   // 무늬 한 칸을 만들고, (u,v)를 아틀라스 좌표로 바꾸는 함수를 돌려준다. 재질 = 빨강 광택, 초록 스스로 빛남, 파랑 금속
