@@ -1,7 +1,7 @@
 // 온라인이면 항상 최신 화면을 받고, 오프라인이면 저장해 둔 파일로 실행한다.
 // CACHE와 FILES는 배포할 때 자동으로 채운다. 1편과 주소가 같으므로 저장 이름은 반드시 jebi2- 로 시작한다
-const CACHE = 'jebi2-f80ee9af8a';
-const FILES = ['./', 'js/gl.js?v=bda3ee4e5d', 'js/models.js?v=71cfc601e6', 'js/ships.js?v=3944454e96', 'js/audio.js?v=33f422c86b', 'js/weapons.js?v=81449f7b51', 'js/stage.js?v=7486f107c0', 'js/dev.js?v=3edb82a3ea', 'js/game.js?v=38af3dabf3', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'jebi2-18ca0380fc';
+const FILES = ['./', 'js/gl.js?v=fa113eead9', 'js/models.js?v=29a96e8718', 'js/ships.js?v=3944454e96', 'js/audio.js?v=50f6a117db', 'js/weapons.js?v=81449f7b51', 'js/stage.js?v=eb1b61eae8', 'js/land.js?v=53b37c5f43', 'js/stagetwo.js?v=445dfa712f', 'js/dev.js?v=facc8b351c', 'js/game.js?v=cf367d0b7a', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const fresh = r => fetch(r, { cache: 'no-cache' });
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => fresh(f).then(r => { if (!r.ok) throw Error(f); return c.put(f, r); })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('jebi2-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

@@ -17,16 +17,20 @@ const ENV={
  play:{ldir:norm3([.34,.90,-.30]),lcol:[2.35,1.8,1.3],sdir:norm3([.42,.52,-.86]),scol:[2.2,1.45,.8],hi:[.04,.10,.28],lo:[.17,.24,.42],hor:[.78,.48,.34],fog:.0010,cloud:.55},
  day:{ldir:norm3([.22,.93,-.28]),lcol:[2.55,2.36,1.95],sdir:norm3([.30,.62,-.80]),scol:[2.0,1.75,1.25],hi:[.09,.30,.66],lo:[.30,.50,.74],hor:[.82,.76,.62],fog:.0012,cloud:.66},
  win:{ldir:norm3([-.34,.62,.50]),lcol:[2.7,2.2,1.7],sdir:norm3([.10,.13,-.98]),scol:[2.5,1.35,.5],hi:[.03,.10,.34],lo:[.20,.22,.40],hor:[.90,.42,.19],fog:.0021,cloud:.8}};
+Object.assign(ENV,{
+ play2:{ldir:norm3([.46,.80,-.40]),lcol:[2.3,2.02,1.55],sdir:norm3([.20,.80,-.56]),scol:[2.2,1.85,1.3],hi:[.07,.25,.62],lo:[.34,.52,.72],hor:[.86,.80,.70],fog:.0010,cloud:.34},
+ day2:{ldir:norm3([-.60,.60,-.36]),lcol:[2.85,1.90,1.05],sdir:norm3([-.30,.70,-.60]),scol:[2.4,1.4,.6],hi:[.10,.20,.42],lo:[.40,.38,.46],hor:[.92,.62,.40],fog:.0011,cloud:.30},
+ win2:{ldir:norm3([.34,.52,.50]),lcol:[2.6,1.8,1.2],sdir:norm3([-.10,.14,-.98]),scol:[2.6,1.25,.42],hi:[.05,.10,.30],lo:[.32,.25,.36],hor:[.95,.42,.17],fog:.0046,cloud:.5}});
 const E={sea:SEA,cloudY:CLOUD,isl:[],scroll:0,time:0};
-function setView(){const k=ease(view.k),cc=ease(view.c||0),A=ENV.title,B=ENV.play,D=ENV.day,V=ENV.win,mm=ease(G?.mx||0),s=G?.shake&&!CALM?G.shake*.028:0,j=()=>rnd(s,-s);for(const n in A){const f=Array.isArray(A[n])?mix3:mix;E[n]=f(f(A[n],f(B[n],D[n],mm),k),V[n],cc)}E.ldir=norm3(E.ldir);E.sdir=norm3(E.sdir);
+function setView(){const k=ease(view.k),cc=ease(view.c||0),A=ENV.title,[B,D,V0]=ST().env.map(n=>ENV[n]),V=G?.intro?{...(G.ph?D:B),fog:.0040}:V0,mm=ease(G?.mx||0),s=G?.shake&&!CALM?G.shake*.028:0,j=()=>rnd(s,-s);for(const n in A){const f=Array.isArray(A[n])?mix3:mix;E[n]=f(f(A[n],f(B[n],D[n],mm),k),V[n],cc)}E.ldir=norm3(E.ldir);E.sdir=norm3(E.sdir);
   const p=G?.p,px=p?G.camx:0,t=time/60,pf=Math.max(1,.78/F.asp),ty=F.asp<1?1.0:.62,e0=[-3.3*pf+Math.sin(t*.22)*.25,1.25+Math.sin(t*.31)*.14,-3.75*pf],t0=[.12,ty*.62,.1],e1=[px+j(),F.h+j(),F.ez+j()],t1=[px*1.0+e1[0]*0,0,F.ez-F.h/Math.tan(F.P)];
   let eye=mix3(e0,e1,k),tg=mix3(t0,t1,k),fv=mix(F.asp<1?44*RAD:36*RAD,F.f,k);eye[1]+=Math.sin(k*Math.PI)*4;
-  if(cc){const w=ease((G.clear-CL.cam)/(CL.end-CL.cam)),q=F.asp<1?1.75:1,a=mix(.75,-.55,w);eye=mix3(eye,[p.x+Math.sin(a)*7.6*q+j(),(2.5-.9*w)*q,p.z+1.5+Math.cos(a)*7.6*q],cc);tg=mix3(tg,[p.x,.7+.5*q,p.z-2.5],cc);fv=mix(fv,(F.asp<1?60:48)*RAD+(G.warp-1)*.045,cc)}GFX.camera(eye,tg,fv,F.asp,p?-p.vx*.018*k*(1-cc):0);
-  E.sky=k<.98||cc>.01;E.time=time/60;const c=mix3(mix3([0,0,0],[px,-8,(F.top+F.bot)/2-1],k),[p?.x||0,-1,(p?.z||0)-3],cc);E.shc=c;E.shr=mix(mix(7,Math.max(F.L*.64,F.wk*1.5)+3,k),16,cc)}
+  if(cc){const w=G.intro?.25+.4*(1-G.intro/INTRO):ease((G.clear-CL.cam)/(CL.end-CL.cam)),q=F.asp<1?1.75:1,a=mix(.75,-.55,w);eye=mix3(eye,[p.x+Math.sin(a)*7.6*q+j(),(2.5-.9*w)*q,p.z+1.5+Math.cos(a)*7.6*q],cc);tg=mix3(tg,[p.x,.7+.5*q,p.z-2.5],cc);fv=mix(fv,(F.asp<1?60:48)*RAD+(G.warp-1)*.045,cc)}GFX.camera(eye,tg,fv,F.asp,p?-p.vx*.018*k*(1-cc):0);
+  E.land=!!ST().land;E.grow=G?.gw||0;E.sky=k<.98||cc>.01;E.time=time/60;const c=mix3(mix3([0,0,0],[px,-8,(F.top+F.bot)/2-1],k),[p?.x||0,-1,(p?.z||0)-3],cc);E.shc=c;E.shr=mix(mix(7,Math.max(F.L*.64,F.wk*1.5)+3,k),16,cc)}
 
 /* ---------- 바다 풍경 ---------- */
 let isles=[],boats=[],nextI=0;
-function scenery(init){if(init){isles=[];boats=[];nextI=-150;while(nextI<130)addIsle(nextI+=rnd(17,9));nextI=0}
+function scenery(init){if(ST().land){E.scroll+=scr();isles=[];boats=[];E.isl=[];landScape(init);return}lands=[];farm=[];vill=[];if(init){isles=[];boats=[];nextI=-150;while(nextI<130)addIsle(nextI+=rnd(17,9));nextI=0}
   E.scroll+=scr();for(const a of[isles,boats])for(const o of a)o.z+=scr()*(o.v||1);const end=view.k>.5?F.bot+26:150;isles=isles.filter(o=>o.z<end);boats=boats.filter(o=>o.z<end);
   nextI-=scr();if(nextI<=0){addIsle(G?.clear>CL.cam?-272:-125);nextI=rnd(16,8);if(Math.random()<.5){const x=rnd(F.wk*1.3,-F.wk*1.3);if(!isles.some(o=>o.z<-85&&Math.abs(o.x-x)<o.m.R*o.s+2.5))boats.push({x,z:-112,v:1,ry:rnd(.5,-.5),r:rnd(6)})}}
   E.isl=isles.map(o=>[o.x,o.z,o.m.R*o.s*.86,0]).sort((a,b)=>Math.abs(a[1]-GFX.tz)-Math.abs(b[1]-GFX.tz)).slice(0,12)}
@@ -44,21 +48,22 @@ function boom(x,z,s,col,y=0){part({x,y:y+.2,z,s:s*3.2,ds:-s*.09,life:12,r:7,g:4.
   if(waves.length<4)waves.push({x,z,y,r:.0,k:Math.min(.05,.016*s),v:.011+.003*s})}
 let waves=[];
 const spark=(x,z,c=[2.4,1.7,.8])=>{part({x,y:.2,z,s:.75,life:5,r:c[0],g:c[1],b:c[2]});for(let i=0;i<3;i++){const a=rnd(6.28);part({k:4,x,z,vx:Math.cos(a)*.16,vz:Math.sin(a)*.16-.05,s:.05,st:5,life:9,r:c[0],g:c[1],b:c[2],dr:.88})}};
-function stepParts(){for(const p of parts){p.t++;p.x+=p.vx;p.y+=p.vy;p.z+=p.vz;p.vx*=p.dr;p.vz*=p.dr;p.s+=p.ds;p.rot+=p.vr;if(p.k>=20){p.vy-=.0065;p.rx+=p.vr;p.ry+=p.vr*.7;if(p.y<SEA){p.dead=1;if(Math.random()<.5){part({k:2,x:p.x,y:SEA+.1,z:p.z,s:.15,ds:.022,life:22,r:.28,g:.34,b:.36,pr:.35,vz:scr(),dr:1})}}}if(p.t>=p.life)p.dead=1}
+function stepParts(){for(const p of parts){p.t++;p.x+=p.vx;p.y+=p.vy;p.z+=p.vz;p.vx*=p.dr;p.vz*=p.dr;p.s+=p.ds;p.rot+=p.vr;if(p.k>=20){p.vy-=.0065;p.rx+=p.vr;p.ry+=p.vr*.7;if(p.y<(ST().land?SEA+.6:SEA)){p.dead=1;if(!ST().land&&Math.random()<.5){part({k:2,x:p.x,y:SEA+.1,z:p.z,s:.15,ds:.022,life:22,r:.28,g:.34,b:.36,pr:.35,vz:scr(),dr:1})}}}if(p.t>=p.life)p.dead=1}
   parts=parts.filter(p=>!p.dead&&p.s>0);for(const w of waves)w.r+=w.v;waves=waves.filter(w=>w.r<.42)}
 function drawParts(){for(const p of parts){const k=p.t/p.life;if(p.k>=20){GFX.put(p.k==20?SHARD:STICK,M4.trs(p.x,p.y,p.z,p.s,p.ry,p.rx,p.rot),0,p.t<16?.5*(1-p.t/16):0,p.r,p.g,p.b);continue}
     if(p.k==3){const h=p.hot?Math.max(0,1-k*2.1):0,c=.16;GFX.sp(0,p.x,p.y,p.z,p.s,mix(c,p.r,h*h),mix(c*1.02,p.g,h*h),mix(c*1.25,p.b,h*h),p.a*(1-k*k),3,p.rot,1,p.sd+Math.min(.98,k));continue}
     const f=1-k;GFX.sp(1,p.x,p.y,p.z,p.s,p.r*f,p.g*f,p.b*f,p.a,p.k,p.k==4?Math.atan2(p.vz,p.vx):p.rot,p.st,p.pr||0)}}
 
 /* ---------- 한 걸음 ---------- */
-function newGame(){G={stage:0,ph:0,t:0,wt:0,wi:0,score:0,ships:4,ext:20000,kills:0,bn:0,shake:0,slow:0,warn:0,clear:0,warp:1,mx:0,es:[],eb:[],ms:[],it:[],bolts:[],rings:[],lz:[],mates:[],camx:0,sub:{id:0,lv:1,am:0},p:{x:0,z:0,vx:0,vz:0,bank:0,pit:0,cd:0,sc:0,inv:150,sh:0,dead:0,pow:1,tr:[[],[],[],[]],mo:[]},boss:null};view.c=0;state='play';$('warn').className='';if(SND.now!=SND.SONG.B)SND.play('B');SND.sfx('go');hud(1)}
+function newGame(stage=0,ph=0){G={stage,ph,gw:0,intro:0,t:0,wt:0,wi:0,score:0,ships:4,ext:20000,kills:0,bn:0,shake:0,slow:0,warn:0,clear:0,warp:1,mx:ph,es:[],eb:[],ms:[],it:[],bolts:[],rings:[],lz:[],mates:[],camx:0,sub:{id:0,lv:1,am:0},p:{x:0,z:0,vx:0,vz:0,bank:0,pit:0,cd:0,sc:0,inv:150,sh:0,dead:0,pow:1+stage*2,tr:[[],[],[],[]],mo:[]},boss:null};view.c=0;state='play';$('warn').className='';const s=SND.SONG[ST().songs[ph*2]];if(SND.now!=s)SND.play(ST().songs[ph*2]);SND.sfx('go');hud(1);if(stage)openStage(stage,ph)}
 function die(){const p=G.p;if(p.inv||p.dead||G.clear)return;p.dead=95;G.ships--;boom(p.x,p.z,1.7,[[.15,.4,.95],[.2,.8,.8],[.95,.9,.8]]);SND.sfx('big');G.shake=18;G.slow=26;GFX.flash=.35;p.pow=Math.max(1,p.pow-1);G.sub={id:0,lv:1,am:0};p.tr=[[],[],[],[]];hud()}
 const keys={};let drag=null,hudLater=0;
 function step(){mark();time++;if(state=='title'){scenery();stepParts();return}if(state!='play'&&state!='over')return;const p=G.p;
-  if(view.k<1)view.k=Math.min(1,view.k+1/115);if(G.slow>0){G.slow--;if(G.slow%3)return}G.t++;scenery();stepParts();if(G.shake>0)G.shake-=.6;GFX.flash*=.86;if(G.ph&&G.mx<1)G.mx=Math.min(1,G.mx+1/300);
+  if(view.k<1)view.k=Math.min(1,view.k+1/115);if(G.slow>0){G.slow--;if(G.slow%3)return}G.t++;scenery();stepParts();if(G.shake>0)G.shake-=.6;GFX.flash*=.86;if(G.ph&&G.mx<1)G.mx=Math.min(1,G.mx+1/300);if(ST().land)G.gw+=((G.ph?1:.15+.35*clamp(G.wt/3600,0,1))-G.gw)*.007;
   if(G.dev&&state=='play')devStep();
   // 기체
   if(view.k<1){p.x=0;p.z=mix(0,F.bot-F.L*.2,ease(view.k));p.inv=100}
+  else if(G.intro){stepIntro();p.x=0;p.vx=Math.sin(G.intro*.035)*.03;p.z=F.bot-F.L*.2}
   else if(p.dead){if(!--p.dead){if(G.ships<=0){over(0);p.dead=1e9}else{p.x=0;p.z=F.bot+3;p.inv=170;p.enter=40}}}
   else if(G.clear){const ox=p.x,k=G.clear>CL.song?.03:.008;p.x+=(0-p.x)*k;p.z+=(Z(.62)-p.z)*k;p.vx+=((p.x-ox)-p.vx)*.2;p.vz*=.9}
   else{let dx=(keys.R|0)-(keys.L|0),dz=(keys.D|0)-(keys.U|0),f=keys.F|0,x=keys.X?2:0;for(const g of navigator.getGamepads?.()||[]){if(!g)continue;if(Math.abs(g.axes[0])>.25)dx=g.axes[0];if(Math.abs(g.axes[1])>.25)dz=g.axes[1];const b=i=>g.buttons[i]?.pressed;if(b(14))dx=-1;if(b(15))dx=1;if(b(12))dz=-1;if(b(13))dz=1;if(b(0))f=1;if(b(1)||b(2))x=2}
@@ -86,11 +91,11 @@ function drawShip(){const M=shipM(),p=G?.p,t=time,play=p&&view.k>=1&&state!='tit
   if(play&&p.inv&&!G.clear&&!(G.dev&&DV.god&&p.inv<4)){const k=Math.min(1,p.inv/40),f=p.sh&&p.inv<50?.55+.45*Math.sin(t*.55):1;if(p.sh){GFX.sp(1,p.x,.2,p.z,2.35+.05*Math.sin(t*.2),.55*k*f,1.2*k*f,1.9*k*f,1,7);GFX.sp(1,p.x,.1,p.z,2.0,.05,.14,.24,k*f,0)}else GFX.sp(1,p.x,.1,p.z,1.75+.06*Math.sin(t*.2),.35*k,1.1*k,1.6*k,1,2,0,1,.09)}}
 const titleTr=()=>SHIP.tips.map((q,i)=>{const M=shipM(),n=24,a=xf(M,q);return[...Array(n)].map((_,k)=>[a[0]+Math.sin(time*.035-k*.22+i)*k*k*.0022*(i&1?-1:1),a[1]+Math.sin(time*.03-k*.2+i*1.7)*k*k*.0016+k*k*.0016,a[2]+k*.42])});
 // 화면 주사율이 60Hz가 아니어도 매끄럽도록, 그릴 때만 앞뒤 두 걸음 사이의 위치를 쓴다
-const moving=()=>[...isles,...boats,...parts,...(G?[G.p,...G.es,...(G.boss?.u||[]),...G.mates,...G.eb,...G.ms,...G.it]:[])];
-const mark=()=>{for(const o of moving()){o.ox=o.x;o.oy=o.y;o.oz=o.z}E.os=E.scroll;if(G){G.oc=G.camx;G.p.ob=G.p.bank}view.o=view.k};
-function draw(a=1){const L=[];let sc=E.scroll,cx=G?.camx,vk=view.k,bk=G?.p.bank;if(a<1){for(const o of moving())if(o.oz!=null&&Math.abs(o.z-o.oz)+Math.abs(o.x-o.ox)<4){L.push(o,o.x,o.y,o.z);o.x=mix(o.ox,o.x,a);o.y=mix(o.oy,o.y,a);o.z=mix(o.oz,o.z,a)}E.scroll=mix(E.os??sc,sc,a);view.k=mix(view.o??vk,vk,a);if(G){G.camx=mix(G.oc??cx,cx,a);G.p.bank=mix(G.p.ob??bk,bk,a)}}
-  paint(time-1+a,1-a);for(let i=0;i<L.length;i+=4){const o=L[i];o.x=L[i+1];o.y=L[i+2];o.z=L[i+3]}E.scroll=sc;view.k=vk;if(G){G.camx=cx;G.p.bank=bk}}
-function paint(t,lag){GFX.clear();setView();GFX.tz=view.k>.5?(F.top+F.bot)/2:10;
+const moving=()=>[...isles,...boats,...lands,...vill,...farm,...parts,...(G?[G.p,...G.es,...(G.boss?.u||[]),...G.mates,...G.eb,...G.ms,...G.it]:[])];
+const mark=()=>{for(const o of moving()){o.ox=o.x;o.oy=o.y;o.oz=o.z}E.os=E.scroll;view.oc=view.c;if(G){G.oc=G.camx;G.p.ob=G.p.bank}view.o=view.k};
+function draw(a=1){const L=[];let sc=E.scroll,cx=G?.camx,vk=view.k,vc=view.c,bk=G?.p.bank;if(a<1){for(const o of moving())if(o.oz!=null&&Math.abs(o.z-o.oz)+Math.abs(o.x-o.ox)<4){L.push(o,o.x,o.y,o.z);o.x=mix(o.ox,o.x,a);o.y=mix(o.oy,o.y,a);o.z=mix(o.oz,o.z,a)}E.scroll=mix(E.os??sc,sc,a);view.k=mix(view.o??vk,vk,a);if(Math.abs(vc-(view.oc??vc))<.1)view.c=mix(view.oc??vc,vc,a);if(G){G.camx=mix(G.oc??cx,cx,a);G.p.bank=mix(G.p.ob??bk,bk,a)}}
+  paint(time-1+a,1-a);for(let i=0;i<L.length;i+=4){const o=L[i];o.x=L[i+1];o.y=L[i+2];o.z=L[i+3]}E.scroll=sc;view.k=vk;view.c=vc;if(G){G.camx=cx;G.p.bank=bk}}
+function paint(t,lag){GFX.clear();setView();GFX.tz=view.k>.5?(F.top+F.bot)/2:10;if(ST().land)drawLand(t);
   for(const o of isles)GFX.put(o.m,M4.trs(o.x,SEA,o.z,o.s,o.ry));for(const o of boats){GFX.put(BOAT,M4.trs(o.x,SEA+.28+Math.sin(t*.04+o.r)*.06,o.z,1.15,o.ry,Math.sin(t*.03+o.r)*.05,Math.sin(t*.035+o.r)*.08));const s=Math.sin(o.ry),c=Math.cos(o.ry);for(const d of[-1,1])GFX.ribbon([[o.x-s*1.6,SEA+.12,o.z-c*1.6],[o.x+s*.4+c*d*.8,SEA+.12,o.z+c*.4-s*d*.8],[o.x+s*3.4+c*d*1.7,SEA+.12,o.z+c*3.4-s*d*1.7]],k=>.10+.16*k,k=>[.8,.85,.82,.42*(1-k)])}
   if(!G||state=='title'){titleTr().forEach((P,i)=>GFX.ribbon(P,k=>.02+.035*Math.sin(k*3.14),k=>[...FIVE[i].map(v=>v*.62*(1-k)**1.1),-1]))}
   if(!G||!G.p.dead)drawShip();
@@ -98,7 +103,7 @@ function paint(t,lag){GFX.clear();setView();GFX.tz=view.k>.5?(F.top+F.bot)/2:10;
     drawFoes(t);
     for(const o of G.it){const i=o.w?o.id:-1,c=o.w?mul(WG[o.id],.5):[.9,.6,.15],near=o.w&&o.t%75>60?1-(o.t%75-60)/15*.25:1;GFX.put(COIN[i+1],M4.trs(o.x,.2,o.z,(o.w?1.32:1.2)*near,0,.46+.12*Math.sin(o.t*.05),Math.sin(o.t*.06)*.5),0,.25);GFX.sp(1,o.x,.1,o.z,2.0,...c,.55+.2*Math.sin(o.t*.12),0)}
     drawWeapons(t);
-    for(const b of G.eb){const s=.50+.03*Math.sin(b.t*.3);GFX.sp(2,b.x,0,b.z,Math.min(1,b.t/6+.3)*s,...(b.c?[1.25,.10,.52]:[1.35,.30,.04]),1,1)}}
+    for(const b of G.eb){const s=.50+.03*Math.sin(b.t*.3);GFX.sp(2,b.x,0,b.z,Math.min(1,b.t/6+.3)*s,...ST().eb[b.c],1,1)}}
   drawParts();GFX.waves=waves.map(w=>{const s=GFX.project(w.x,w.y,w.z);return[s[0],s[1],w.r,w.k*(1-w.r/.42)]});GFX.chroma=G&&!CALM?clamp(G.shake*.00022+(G.warp-1)*.0006,0,.004):0;GFX.render(E)}
 const OB=[[.12,.3,.85],[.88,.14,.16],[.95,.72,.2],[.95,.93,.86],[.1,.1,.16]];
 function tail(e,n,sp,w,y,off,cols=OB,ti=time){const C=cols||OB,P=[...Array(n)].map((_,i)=>[e.x+Math.sin(ti*.11-i*.62+e.ph)*.05*i,y-.05-.02*i,e.z-off-i*sp]);GFX.ribbon(P,k=>w*(1-k*.45),k=>[...C[Math.floor(k*(n-1)+.01)%C.length].map(v=>v*1.05),1])}
@@ -114,8 +119,8 @@ const opts=(x='')=>`<div class="row"><button type="button" data-a="q">${qName()}
 let shownAt=-1e3;function panel(h,cls=''){if(state=='over')shownAt=performance.now();ui.className=cls;ui.innerHTML=h;ui.hidden=false;$('msg').style.visibility=state=='pause'?'hidden':'';if(state!='pause'){msgT=0;$('msg').classList.remove('on')}ui.querySelector('.go')?.focus({preventScroll:true})}
 function title(){state='title';devOff();$('warn').className='';$('toast').classList.remove('on');view.c=0;G=null;parts=[];waves=[];view.k=0;GFX.flash=0;scenery(1);$('hud').classList.add('off');$('pb').hidden=true;$('logo').hidden=false;$('boss').classList.remove('on');SND.play('title');panel(`<p class="sub">별바람을 타고, 다시 새벽 바다로</p><button type="button" class="go" data-a="go">출격</button>${opts(DEV?`<button type="button" data-a="dev">개발자 모드${TOUCH?'':' (F2)'}</button>`:'')}`,'title')}
 function pause(){if(state!='play')return;state='pause';drag=null;SND.suspend();panel(`<h2>잠시 멈춤</h2><button type="button" class="go" data-a="resume">계속하기</button>${TOUCH?'':'<p>이동 방향키 / WASD<br>주포 Z / 스페이스 · 보조무기 X / Shift<br>멈춤 P · 소리 M</p>'}${opts()}<div class="row"><button type="button" data-a="title">처음 화면</button></div>`)}
-function over(win){state='over';drag=null;devOff();$('warn').className='';$('toast').classList.remove('on');$('score').textContent=G.score.toLocaleString();$('boss').classList.remove('on');hudArm();if(G.score>hi){hi=G.score;save('hi',hi)}$('pb').hidden=true;if(!win||G.dev)SND.play('title');panel(`<h2>${win?`${ST().name}를 지켜 냈습니다`:'제비호가 떨어졌습니다'}</h2><p class="sub">점수 ${G.score.toLocaleString()} · 최고 ${hi.toLocaleString()}</p>${win?'<p>다음 하늘 「다랑논 상공」은 준비하고 있습니다.</p>':''}<button type="button" class="go" data-a="go">다시 출격</button><div class="row"><button type="button" data-a="title">처음 화면</button></div>`)}
-const act={go(){SND.init();view.k=0;newGame()},dev:()=>startDev(),resume(){SND.init();state='play';ui.hidden=true;$('msg').style.visibility='';last=0},title,q(b){const o=['auto','0','1','2'];qSet=o[(o.indexOf(String(qSet))+1)%4];save('q',qSet);q=qSet=='auto'?(TOUCH?1:2):+qSet;slowN=0;fit();b.textContent=qName()},v(b){SND.vol(SND.vol()?0:1);save('vol',SND.vol());b.textContent=vName()}};
+function over(win){state='over';drag=null;devOff();$('warn').className='';$('toast').classList.remove('on');$('score').textContent=G.score.toLocaleString();$('boss').classList.remove('on');hudArm();if(G.score>hi){hi=G.score;save('hi',hi)}$('pb').hidden=true;if(!win||G.dev)SND.play('title');panel(`<h2>${win?`${ST().ob} 지켜 냈습니다`:'제비호가 떨어졌습니다'}</h2><p class="sub">점수 ${G.score.toLocaleString()} · 최고 ${hi.toLocaleString()}</p>${win?'<p>다음 하늘 「기와 도시의 밤」은 준비하고 있습니다.</p>':''}${!win&&(G.stage||G.ph)?`<button type="button" class="go" data-a="cont">${G.stage+1}-${G.ph+1}부터 이어하기</button><p>점수는 0부터 다시 셉니다</p><div class="row"><button type="button" data-a="go">처음부터</button>`:'<button type="button" class="go" data-a="go">다시 출격</button><div class="row">'}<button type="button" data-a="title">처음 화면</button></div>`)}
+const act={go(){SND.init();const l=ST().land;view.k=0;view.c=0;newGame();if(l)scenery(1)},cont(){SND.init();const{stage,ph}=G;view.k=0;newGame(stage,ph)},dev:()=>startDev(),resume(){SND.init();state='play';ui.hidden=true;$('msg').style.visibility='';last=0},title,q(b){const o=['auto','0','1','2'];qSet=o[(o.indexOf(String(qSet))+1)%4];save('q',qSet);q=qSet=='auto'?(TOUCH?1:2):+qSet;slowN=0;fit();b.textContent=qName()},v(b){SND.vol(SND.vol()?0:1);save('vol',SND.vol());b.textContent=vName()}};
 ui.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&performance.now()-shownAt>350){SND.init();act[b.dataset.a](b)}});
 $('pb').addEventListener('click',()=>{$('pb').blur();pause()});
 const MAP={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R',ArrowUp:'U',KeyW:'U',ArrowDown:'D',KeyS:'D',KeyZ:'F',Space:'F',KeyX:'X',ShiftLeft:'X',ShiftRight:'X'}; // 1편과 같은 키

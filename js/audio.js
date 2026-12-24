@@ -10,11 +10,16 @@ const SND=(()=>{let ac,out,dry,wet,nb,duck,vol=1,T=0,I=0,song=null,tr=0,pl={},go
    B2:{bpm:144,tr:2,from:'B',dr:'k.hhs.k.khk.s.hq',st:{s:.42,r:.050,p:1,a:.095,x:1.1,q:.05}},
    mid:{bpm:152,ch:'Am Bb Am G Am Bb F E',lead:'aa>c<a>e4<a4 b-b->d<b->f4<b-4 a>cec<a4e4 g4.d4.g4 aa>c<a>e4c4< >d4<b-4f4b-4 a4.f4.c4 e4g+4b4>e4<',dr:'k.hks.hkk.hks.kk',st:{s:.34,r:.055,p:.8,a:.07,x:1.25,q:.05}},
    boss:{bpm:164,ch:'Em F Em F G F Em B',lead:'eerefere ffrfafrf egbge4b4 a4f4cfa4 b4.g4.d4 a4.f4.c4 efgb>e4<b4 b4a4f+4d+4',dr:'k.kks.hkk.kks.ss',st:{s:.32,r:.065,p:.9,a:.07,x:1.4,q:.06}},
+   // 2스테이지 : 한 마디가 열두 칸인 자진모리풍
+   D:{bpm:168,bar:12,ch:'Am Am G Am C G Am Am F C G Am Dm Am Em Am',lead:'a4.>c4<a g4ae4. d4eg4. a2. >c4dc4<a g4.a4g e4ga4g a2. >c4.d4c e4dc4<g d4g>d4<b a4.e4. f4a>d4c< a4ge4. g4eg4b a2.',dr:'k..h..s.hk.h',st:{s:.42,p:1,a:.085,x:1}},
+   D2:{bpm:176,tr:2,from:'D',dr:'k.hs.kk.hs.q',st:{s:.42,r:.050,p:1,a:.095,x:1.1,q:.05}},
+   scare:{bpm:186,bar:12,ch:'Dm Dm C Dm Bb C Dm A Dm F C Dm Gm Bb A Dm',lead:'d4.a4. >d4c<a4. g4eg4. a4fd4. b-4.>d4.< >c4<b-g4. afdfa>c< a2. >d4.d4c< >c4<ab-4. g4a>c4.< a4fd4. g4.b-4. >d4fd4.< >c+4<ae4. d2.',dr:'k.hs.kk.hsqs',st:{s:.34,r:.055,p:.8,a:.075,x:1.2,q:.05}},
+   bell:{bpm:150,ch:'Cm Cm Ab Bb Cm Fm G G Cm Eb Ab G',lead:'c4.g4.e-4 >c4.<b-4.g4 a-4.>c4.<a-4 b-4.f4.d4 e-4.g4.>c4< a-gfa->c4<a-4 b4.g4.d4 g1 >c4.d4.e-4< >e-dc<b->e-4<b-4 >c4.<a-4.e-4 gfgb>d4<b4',dr:'k..kk.s.k.hks.ss',st:{s:.32,r:.065,p:1,a:.07,x:1.35,q:.05,o:.17}},
    win:{bpm:146,once:1,ch:'C F G Ab Bb C',lead:'cegg>c4<g4 a4.>c4.<a4 b4>d4g4d4< >c4.e-4.c4< >d4.f4.d4< >e4g4>c2<<',dr:'k.hhs.hqk.k.s.sq',st:{s:.45,r:.07,p:1.2,a:.09,x:1.1,q:.07}}};
-  const SONG={};for(const k in SPEC){const s={...(SPEC[k].from?SPEC[SPEC[k].from]:{}),...SPEC[k]},ch=s.ch.split(' '),L=mml(s.lead),ev=[],st=s.st;for(const[p,m,l]of L){if(st.s)ev.push([p,'l',m,l]);if(st.r)ev.push([p,'r',m,l])}
-    ch.forEach((c,b)=>{const r=NN[c[0].toLowerCase()]+(c[1]=='b'?-1:c[1]=='#'?1:0),n=[r,r+(c.endsWith('m')?3:4),r+7],p=b*16;ev.push([p,'p',n,16]);if(k=='title')ev.push([p,'b',36+n[0],14]);else for(const[i,q]of[[0,0],[3,0],[6,7],[8,12],[11,0],[14,7]])ev.push([p+i,'b',36+n[0]+q,2]);
-      for(let i=0;i<16;i+=k=='title'?4:2)ev.push([p+i,'a',72+n[[0,1,2,1][i/2%4]]+(i>8?12:0),1]);for(let i=0;i<16;i++){const d=s.dr[i];if(d!='.')ev.push([p+i,d,i?.75:1,0]);if(k!='title'&&d!='h')ev.push([p+i,'h',.4,0])}if(b%4==3&&k!='title')for(const i of[13,14,15])ev.push([p+i,'j',i-12,0])});
-    SONG[k]={ev:ev.sort((a,b)=>a[0]-b[0]),len:ch.length*16,ok:L.len==ch.length*16,bpm:s.bpm,once:s.once,tr:s.tr||0,st}}
+  const SONG={};for(const k in SPEC){const s={...(SPEC[k].from?SPEC[SPEC[k].from]:{}),...SPEC[k]},ch=s.ch.split(' '),L=mml(s.lead),ev=[],st=s.st,N=s.bar||16;for(const[p,m,l]of L){if(st.s)ev.push([p,'l',m,l]);if(st.r)ev.push([p,'r',m,l])}
+    ch.forEach((c,b)=>{const r=NN[c[0].toLowerCase()]+(c[1]=='b'?-1:c[1]=='#'?1:0),n=[r,r+(c.endsWith('m')?3:4),r+7],p=b*N;ev.push([p,'p',n,N]);if(st.o&&b%2==0)ev.push([p,'o',48+n[0],0]);if(k=='title')ev.push([p,'b',36+n[0],14]);else for(const[i,q]of N==12?[[0,0],[3,7],[6,12],[9,7],[11,0]]:[[0,0],[3,0],[6,7],[8,12],[11,0],[14,7]])ev.push([p+i,'b',36+n[0]+q,2]);
+      for(let i=0;i<N;i+=k=='title'?4:2)ev.push([p+i,'a',72+n[(N==12?[0,1,2]:[0,1,2,1])[i/2%(N==12?3:4)]]+(i>N/2?12:0),1]);for(let i=0;i<N;i++){const d=s.dr[i];if(d!='.')ev.push([p+i,d,i?.75:1,0]);if(k!='title'&&d!='h')ev.push([p+i,'h',.4,0])}if(b%4==3&&k!='title')for(const i of[1,2,3])ev.push([p+N-4+i,'j',i,0])});
+    SONG[k]={ev:ev.sort((a,b)=>a[0]-b[0]),len:ch.length*N,ok:L.len==ch.length*N,bpm:s.bpm,once:s.once,tr:s.tr||0,st}}
   // 줄을 뜯는 소리 : 짧은 잡음을 되먹여 만든다 (카플러스-스트롱)
   const pluck=m=>{const k=Math.round(m);if(pl[k])return pl[k];const sr=ac.sampleRate,f=mf(k),N=Math.max(2,Math.round(sr/f-.5)),L=Math.floor(sr*1.5),b=ac.createBuffer(1,L,sr),d=b.getChannelData(0);let lp=0;for(let i=0;i<N;i++){lp+=(Math.random()*2-1-lp)*.62;d[i]=lp}let mean=0;for(let i=0;i<N;i++)mean+=d[i]/N;for(let i=0;i<N;i++)d[i]-=mean;const dc=.9965-.0000028*f;for(let i=N+1;i<L;i++)d[i]=(d[i-N]*.52+d[i-N-1]*.48)*dc;for(let i=0;i<L;i++)d[i]*=Math.min(1,i/40)*Math.min(1,(L-i)/2000);return pl[k]=b};
   const env=(t,a,v,d,to=dry)=>{const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0006,t+a+d);g.connect(to);return g};
@@ -43,7 +48,7 @@ const SND=(()=>{let ac,out,dry,wet,nb,duck,vol=1,T=0,I=0,song=null,tr=0,pl={},go
       else if(k=='k'){osc('sine',150,q,.2,env(q,.002,.5*m*V.x,.24,duck),44);noise(q,.03,.1*m*V.x,900,'lowpass',0,duck)}
       else if(k=='s'){noise(q,.16,.15*V.x,1500,'bandpass',900,duck);osc('triangle',240,q,.08,env(q,.002,.12*V.x,.09,duck),150);noise(q,.1,.05,5200,'highpass',0,wet)}
       else if(k=='j'){osc('sine',240-m*30,q,.14,env(q,.002,.24*V.x,.16,duck),110);noise(q,.03,.06,2400,'bandpass',0,duck)}
-      else if(k=='q'){if(V.q)metal(q,V.q)}else noise(q,.035,.028*m,8500,'highpass',0,duck)}
+      else if(k=='q'){if(V.q)metal(q,V.q)}else if(k=='o')for(const[x,a,d]of[[1,1,2.6],[1.19,.4,1.4],[2,.55,1.5],[2.74,.32,.8],[4.1,.2,.4]]){const g=env(q,.004,V.o*a,d,duck);g.connect(wet);osc('sine',mf(m+tr+12)*x,q,d,g)}else noise(q,.035,.028*m,8500,'highpass',0,duck)}
       if(++I>=s.ev.length){if(s.once){song=null;return}I=0;T+=s.len*st}}};
   const last={};
   const fx={shot:t=>{osc('square',1150,t,.06,env(t,.002,.018,.06),420);noise(t,.03,.03,3800,'bandpass')},hit:t=>noise(t,.035,.045,3400,'bandpass'),feather:t=>noise(t,.22,.06,900,'bandpass',3600),
