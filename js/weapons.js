@@ -18,14 +18,15 @@ function takeSub(id){const S=G.sub,same=S.id==id||(S.id==0&&S.prev==id&&S.prev!=
 function useAmmo(n){const S=G.sub;if(!S.id||(G.dev&&DV.inf))return;S.am-=n;if(S.am<=.001){G.sub={id:0,lv:S.lv,am:0,prev:S.id};toast(`${WN[S.id]} 탄을 다 썼습니다`)}hudLater=1}
 
 /* ---------- 쏘기 ---------- */
-function fire(p){if(p.cd-->0)return;p.cd=5;SND.sfx('shot');const L=p.pow,V=1.02*F.sk,g=L>5?1:0,s=(dx,a=0,d=1,w=1)=>G.ms.push({k:0,x:p.x+dx,z:p.z-1,vx:Math.sin(a)*V,vz:-V*Math.cos(a),d,w,g});
+// on : 0 쏘지 않음, 1 화면을 누르는 동안(표적이 있을 때만 탄을 쓴다), 2 보조무기 단추를 직접 누름(언제나 쏜다)
+function fire(p,on){if(p.cd>0){p.cd--;return}if(!on)return;p.cd=5;SND.sfx('shot');const L=p.pow,V=1.02*F.sk,g=L>5?1:0,s=(dx,a=0,d=1,w=1)=>G.ms.push({k:0,x:p.x+dx,z:p.z-1,vx:Math.sin(a)*V,vz:-V*Math.cos(a),d,w,g});
   s(.52,0,g?1.4:1);s(-.52,0,g?1.4:1);if(L==2)s(0);if(L>2&&L<6){s(.2);s(-.2)}if(L>3){s(.75,.10);s(-.75,-.10)}if(L>4){s(.9,.2);s(-.9,-.2)}if(g)s(0,0,3.2,2.1);
   for(const x of[-.52,.52])part({x:p.x+x,y:.15,z:p.z-1.05,s:.42,life:3,r:g?2.4:1.3,g:g?1.7:1.6,b:g?.6:2})}
-function fireSub(p){const S=G.sub,id=S.id,v=S.lv,mx=v>5;if(p.sc>0){p.sc--;return}if(id==2)return;
+function fireSub(p,on){const S=G.sub,id=S.id,v=S.lv,mx=v>5;if(p.sc>0){p.sc--;return}if(id==2||!on)return; // 달 방패는 단추 없이 언제나 돈다
   if(id==0){if(G.ms.filter(m=>m.k==10).length>=A(v,2,2,3,3,4,5))return;p.sc=A(v,16,15,13,12,11,9);const s=G.side=-(G.side||1),q=F.L/30;G.ms.push({k:10,x:p.x+s*.7,z:p.z-.6,vx:s*rnd(.13,.04),vz:-.60*q,g:.0112*q,d:A(v,1.5,2,2.2,2.7,3,3.4)*SD*1.5,r:(12+v*1.7)*PX*.5,hit:new Set,cut:mx?99:0,lv:v,tr:[],t:0});SND.sfx('spin');return}
-  const T=foes(p.x,p.z);if(!T.length)return;
+  const T=foes(p.x,p.z);if(!T.length&&on<2)return;
   if(id==1){const n=A(v,2,2,3,3,4,5);p.sc=20;for(let i=0;i<n;i++){const o=i-(n-1)/2;G.ms.push({k:1,x:p.x+o*.55,z:p.z+.2,vx:o*.16,vz:.07,t:0,tr:[],d:A(v,1.7,2.1,1.8,2.2,2.1,2.3)*SD,r:.32,cut:mx?2:0,lv:v})}SND.sfx('feather');useAmmo(1)}
-  else if(id==3){p.sc=24;const P=[[p.x,.2,p.z-1]],L=[];let c={x:p.x,z:p.z};const d=A(v,3,3.75,4.2,4.8,5.55,6.75)*SD;for(let i=0;i<A(v,2,2,3,4,5,6)&&T.length;i++){T.sort((a,b)=>(a.x-c.x)**2+(a.z-c.z)**2-(b.x-c.x)**2-(b.z-c.z)**2);c=T.shift();P.push([c.x,.2,c.z]);L.push(c)}
+  else if(id==3){p.sc=24;const P=[[p.x,.2,p.z-1]],L=[];let c={x:p.x,z:p.z};const d=A(v,3,3.75,4.2,4.8,5.55,6.75)*SD;for(let i=0;i<A(v,2,2,3,4,5,6)&&T.length;i++){T.sort((a,b)=>(a.x-c.x)**2+(a.z-c.z)**2-(b.x-c.x)**2-(b.z-c.z)**2);c=T.shift();P.push([c.x,.2,c.z]);L.push(c)}if(!L.length)P.push([p.x+rnd(1.5,-1.5),.2,F.top]);
     for(const e of L){hurt(e,d);part({x:e.x,y:.3,z:e.z,s:1.7+v*.12,life:9,r:2.6,g:2.2,b:1.1});for(let k=0;k<3;k++){const a=rnd(6.28);part({k:4,x:e.x,z:e.z,vx:Math.cos(a)*.22,vz:Math.sin(a)*.22,s:.05,st:7,life:12,r:3,g:2.4,b:1.2,dr:.9})}}
     if(mx)for(const b of G.eb)for(let i=1;i<P.length;i++)if(!b.dead&&segD(b.x,b.z,P[i-1][0],P[i-1][2],P[i][0],P[i][2])<1.3)wipe(b);G.bolts.push({P,t:13,T:13,lv:v});SND.sfx('zap');useAmmo(1)}
   else if(id==4){p.sc=22;const w=A(v,28,34,40,46,52,58)*PX*.5,d=A(v,3.6,4.6,5.6,6.8,8,9)*SD,W=(x,vx,w,d,c)=>G.ms.push({k:11,x,z:p.z-1.2,vx,vz:-.44*F.sk,w,d,hit:new Set,cut:c?99:0,lv:v,t:0,th:mx?.8:.45});W(p.x,0,w,d,mx);if(mx)for(const s of[-1,1])W(p.x+s*w*.9,s*.085,w*.55,d*.5,1);SND.sfx('wave');useAmmo(1)}
