@@ -13,7 +13,7 @@ const STAGES=[{name:'새벽 바다',ob:'새벽 바다를',next:['뒷바다','해
 const ST=()=>STAGES[G?.stage||0],hd=()=>1+G.ph*.05+G.stage*.04;
 const MOVE={},DRAW={},FIRE={}; // 다른 스테이지의 적은 여기에 움직임, 그리기, 쏘기를 더한다
 
-function spawn(k,n,mv){const d=KIND[k],s=Math.random()<.5?-1:1,gap={vee:0,hover:0,carry:0,rise:7,flit:13,dash:16,flock:0,dart:26,hop:22,drop:0}[mv]??15;for(let i=0;i<n;i++)G.es.push({k,d,rx:d.r,rz:d.r*1.15,hp:d.hp*(1+.25*G.stage),mv,i,n,s,t:-i*gap,x:0,y:0,z:-999,vx:0,fl:0,cd:rnd(120,50)|0,v:i&1,ph:rnd(6.28),rz0:0,ry:0,off:1})}
+function spawn(k,n,mv){const d=KIND[k],s=Math.random()<.5?-1:1,gap={vee:0,hover:0,carry:0,rise:7,flit:13,dash:16,flock:0,wisp:0,toss:9,zig:9,mask:0,rocket:0,dart:26,hop:22,drop:0}[mv]??15;for(let i=0;i<n;i++)G.es.push({k,d,rx:d.r,rz:d.r*1.15,hp:d.hp*(1+.25*G.stage),mv,i,n,s,t:-i*gap,x:0,y:0,z:-999,vx:0,fl:0,cd:rnd(120,50)|0,v:i&1,ph:rnd(6.28),rz0:0,ry:0,off:1})}
 function move(e){const t=e.t,W=F.hw,s=F.sk,px=e.x;switch(e.mv){
   case'snake':e.x=e.s*Math.sin(t*.024)*W*.68;e.z=Z(-.08)+t*.105*s;break;
   case'vee':{const o=e.i-(e.n-1)/2;e.x=e.s*W*.18+o*Math.min(2.5,W*1.5/e.n);e.z=Z(-.1)-Math.abs(o)*1.7+t*.12*s;break}
@@ -76,7 +76,7 @@ function bossDie(e){const n=++e.dt,mid=e.id==ST().mid;if(mid){e.y-=.0016*n;e.spi
   if(G.dev){DV.tg='one';devTargets();devUI();return}
   if(mid){item(e.x-1.6,e.z,0);item(e.x+1.6,e.z-1,1);G.ph=1;G.wt=-100;G.wi=0;SND.play(ST().songs[2]);say(...ST().next,170)}else startClear()}
 function stepLasers(p){for(const l of G.lz){l.t++;if(l.o.dead||l.o.dying){l.dead=1;continue}if(l.t<=l.warn){if(l.t==l.warn)SND.sfx('laser');continue}l.a+=l.va;if(l.t>l.warn+l.life){l.dead=1;continue}G.shake=Math.max(G.shake,2);
-    const x=l.o.x,z=l.o.z+l.dz,c=Math.cos(l.a),s=Math.sin(l.a),dx=p.x-x,dz=p.z-z,al=dx*c+dz*s;if(!p.dead&&!p.inv&&al>0&&Math.abs(dx*s-dz*c)<l.w+.22)die();
+    const x=l.o.x+(l.dx||0),z=l.o.z+l.dz,c=Math.cos(l.a),s=Math.sin(l.a),dx=p.x-x,dz=p.z-z,al=dx*c+dz*s;if(!p.dead&&!p.inv&&al>0&&Math.abs(dx*s-dz*c)<l.w+.22)die();
     if(l.t%2==0)part({k:4,x:x+c*rnd(34,2),y:.2,z:z+s*rnd(34,2),vx:rnd(.2,-.2),vz:rnd(.2,-.2),s:.05,st:5,life:14,r:3,g:1.1,b:.7,dr:.92})}G.lz=G.lz.filter(l=>!l.dead)}
 
 function stepStage(){if(view.k<1||G.intro)return;if(G.warn>0){if(!--G.warn){$('warn').classList.remove('on');bossIn(G.next)}return}if(G.boss||G.clear||G.dev)return;
@@ -115,7 +115,7 @@ function drawFoes(t){for(const e of G.es){if(e.t<0)continue;const w=Math.sin(t*.
     else if(e.k=='a'){if(e.t<34){const k=e.t/34;GFX.ribbon([[e.x,.1,Z(0)],[e.x,.1,Z(.95)]],()=>.05,()=>[1.3*k,.22*k,.12*k,-1])}else{GFX.put(ARROW,T(e.x,.1,e.z,1.05,Math.PI,0,t*.2),e.fl,.2);GFX.ribbon([[e.x,.1,e.z-.8],[e.x,.1,e.z-3.6]],k=>.20*(1-k),k=>[2.2*(1-k),.7*(1-k),.18*(1-k),-1]);GFX.sp(1,e.x,.1,e.z+1.2,.8,1.6,.6,.2,.9,0)}}
     else if(e.k=='t'){GFX.put(TOP,T(e.x,.1,e.z,1.1,t*.5,.55+w*.08,w*.16),e.fl*.4,.05);GFX.sp(1,e.x,.1,e.z,1.5,.35,.2,.3,.7,2,0,1,.06)}
     else if(DRAW[e.k])DRAW[e.k](e,t,w,bz);else(e.d.draw||drawBoss)(e,t)}
-  for(const l of G.lz){const x=l.o.x,z=l.o.z+l.dz,at=(a,r)=>[x+Math.cos(a)*r,.2,z+Math.sin(a)*r],R=F.L*1.25;if(l.t<=l.warn){const k=l.t/l.warn,f=.55+.45*Math.sin(l.t*.5);GFX.ribbon([at(l.a,0),at(l.a,R)],()=>.06,()=>[1.7*f,.25*f,.18*f,-1]);GFX.ribbon([at(l.end,0),at(l.end,R)],()=>.03,()=>[.7,.35,.12,-1]);
+  for(const l of G.lz){const x=l.o.x+(l.dx||0),z=l.o.z+l.dz,at=(a,r)=>[x+Math.cos(a)*r,.2,z+Math.sin(a)*r],R=F.L*1.25;if(l.t<=l.warn){const k=l.t/l.warn,f=.55+.45*Math.sin(l.t*.5);GFX.ribbon([at(l.a,0),at(l.a,R)],()=>.06,()=>[1.7*f,.25*f,.18*f,-1]);GFX.ribbon([at(l.end,0),at(l.end,R)],()=>.03,()=>[.7,.35,.12,-1]);
         const P=[];for(let i=0;i<=14;i++)P.push(at(mix(l.a,l.end,i/14*k),6.5));GFX.ribbon(P,()=>.045,q=>[.9*(1-q*.6),.35*(1-q*.6),.12,-1]);GFX.sp(1,x,.3,z,.5+1.5*k,1.8*k,.5*k,.3*k,1,0)}
       else{const q=Math.min(1,(l.t-l.warn)/6)*Math.min(1,(l.warn+l.life-l.t)/8+.15),w=l.w*q*(1+.12*Math.sin(t*1.9)),L=(W,c)=>GFX.ribbon([at(l.a,0),at(l.a,R*.3),at(l.a,R)],()=>W,()=>[...c,-1]);L(w*2.6,[.55,.06,.05]);L(w*1.35,[1.6,.30,.16]);L(w*.55,[3.2,2.2,1.5]);GFX.sp(1,x,.3,z,2.3*q,3,.9,.5,1,0)}}
   for(const m of G.mates||[]){GFX.put(SHIP,M4.trs(m.x,m.y+Math.sin(t*.06+m.s)*.12,m.z,.86,0,0,clamp(-m.vx*5,-.6,.6)),0,.3);SHIP.jets.forEach((j,i)=>{const a=[m.x+j[0]*.86,m.y+j[1]*.86,m.z+j[2]*.86];GFX.ribbon([a,[a[0],a[1],a[2]+.9]],k=>.075*(1-k*.7),k=>[.5*(1-k),1.1*(1-k),2.1*(1-k),-1])});const c=FIVE[(m.s+4)%4];for(const s of[0,1]){const q=SHIP.tips[s];GFX.ribbon([0,1,2,3,4].map(i=>[m.x+q[0]*.86,m.y+q[1]*.86,m.z+q[2]*.86+i*1.1]),k=>.045*(1-k*.4),k=>[...mul(c,.6*(1-k)),-1])}}}

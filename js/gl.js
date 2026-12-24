@@ -59,7 +59,7 @@ sea:[`const vec2 Q[4]=vec2[4](vec2(-1.,-1.),vec2(1.,-1.),vec2(-1.,1.),vec2(1.,1.
   vec3 col=mix(deep,shal,sw*.85);col*=.64+.36*sh;col+=vec3(.0,.055,.06)*smoothstep(.52,.74,hgt)*sh;
   vec3 R=reflect(-V,N);R.y=abs(R.y);col=mix(col,sky(R),fr);
   vec3 H=normalize(V+SDIR.xyz);vec2 g2=g*1.5+(c.gr-.5)*.4;vec3 N2=normalize(vec3(-g2.x,1.,-g2.y));float sp=max(dot(N2,H),0.);
-  col+=SCOL.rgb*sh*(pow(sp,420.)*.85+pow(sp,46.)*.045)*(1.-.75*SDIR.w);
+  col+=SCOL.rgb*sh*(pow(sp,420.)*.85+pow(sp,46.)*.045)*(1.-.75*min(SDIR.w,1.));
   float ln=sin(d*3.4-t*1.5+b.b*7.)*.5+.5,fo=smoothstep(.62,.95,ln)*smoothstep(3.,.1,d)*.34+smoothstep(.30,-.2,d+c.b*.9-.35)*.6;fo+=smoothstep(.69,.78,hgt)*.22*smoothstep(.45,.62,c.a);
   col=mix(col,(LCOL.rgb*.13+SKLO.rgb*.45+.06)*(.45+.55*sh),clamp(fo,0.,.92));
   o=vec4(fog(underCloud(col,wp),wp),1.);}`],
@@ -105,10 +105,39 @@ void main(){vec2 q=wp.xz-vec2(0.,PRM.x),r=vec2(q.x*CA-q.y*SA,q.x*SA+q.y*CA);floa
     add=(sk*fr*(.5+.5*sh)+SCOL.rgb*sh*(pow(sp,1400.)*.6+pow(sp,110.)*.05))*gl;al*=1.-gl*fr*.8;}
   vec3 am=mix(vec3(.05,.09,.08)+HOR.rgb*.12,SKLO.rgb*.50+SKHI.rgb*.62,N.y*.5+.5),col=al*(LCOL.rgb*max(dot(N,LDIR.xyz),0.)*sh+am)+add;
   o=vec4(fog(underCloud(col,wp),wp),1.);}`],
+city:[`layout(location=0) in vec3 aP;uniform vec4 uO;out vec3 wp;out vec2 lp;void main(){lp=aP.xz;wp=aP+vec3(0.,uO.y,uO.z);gl_Position=VP*vec4(wp,1.);}`,
+// 기와 도시의 땅 : uO.w = 0 거리, 1 개천이 흐르는 거리, 2 궁궐 마당, 3 연못, 4 먼 곳. uO.x = 큰길이 휘는 정도. 등불 자리는 city.js와 같아야 한다
+`in vec3 wp;in vec2 lp;uniform vec4 uO;out vec4 o;const vec3 WA=vec3(1.,.44,.13);
+float hs(int a,int b,int c){uint x=uint(a)*374761393u+uint(b)*668265263u+uint(c)*1274126177u;x=(x^(x>>13u))*1103515245u;return float((x^(x>>16u))&65535u)/65535.;}
+float lamp(vec2 d,float h){return(1.15*exp(-dot(d,d)*.50)+.30*exp(-length(d)*.50))*(.86+.14*sin(EYE.w*(3.+h*3.)+h*40.));}
+void main(){float t=EYE.w,K=uO.w,s=lp.y,c0=sin(s*.0392699),u=lp.x-uO.x*c0*c0,au=abs(u);vec2 q=wp.xz-vec2(0.,PRM.x);vec3 V=normalize(EYE.xyz-wp),N=vec3(0.,1.,0.),al,add=vec3(0.);
+  vec4 n1=texture(uNoise,q*.033),n2=texture(uNoise,q*.23);float sh=shadowAt(wp+vec3(0.,.04,0.))*cloudShade(wp),gl=0.,li=0.,fw=length(fwidth(q));
+  vec3 so=mix(vec3(.105,.090,.072),vec3(.175,.150,.115),n2.a)*(.7+.6*n1.a);
+  if(K>3.5){vec2 g=vec2(8.6,9.2),i=floor(q/g),f=abs(fract(q/g)-.5);float h=hs(int(i.x),int(i.y),5),a=clamp(fw*.12,.01,.3),rf=smoothstep(.41+a,.41-a,f.x)*smoothstep(.36+a,.36-a,f.y);al=mix(so*.7,vec3(.030,.037,.052)*(.8+.5*h),rf);li=(1.-rf)*(.10+.30*step(.62,h))+smoothstep(.13,.02,length(f-vec2(.44,.40)))*step(.35,h)*1.3;}
+  else if(K<1.5){ // 큰길과 골목
+    vec2 g=vec2(u,s)*vec2(1.5,1.9);g.x+=.5*mod(floor(g.y),2.);vec2 f=abs(fract(g)-.5);float h=hs(int(floor(g.x)),int(floor(g.y))+int(uO.z)*0,3),j=smoothstep(.40,.47,max(f.x,f.y))*smoothstep(.35,.1,fw);
+    al=so*(.75+.35*h)*(1.-.45*j);float av=smoothstep(3.42,3.30,au);vec3 rd=so*1.25*(1.-.22*smoothstep(.16,.05,abs(au-1.15+(n2.b-.5)*.2)));al=mix(al,rd,av);al=mix(al,vec3(.20,.205,.215)*(.7+.5*h),smoothstep(3.30,3.36,au)*smoothstep(3.74,3.68,au));
+    float P=6.6666667,k=floor(s/P);li+=lamp(vec2(au-2.75,s-(k+.5)*P),hs(int(k),u>0.?1:0,9));
+    if(K>.5){float e=abs(s-40.)-2.75;float br=smoothstep(2.62,2.56,au);vec3 st=vec3(.215,.220,.235)*(.75+.4*hs(int(floor(u*.9+.5*floor(s*2.))),int(floor(s*2.)),4));
+      li*=mix(1.,smoothstep(1.,3.,e)+.25,smoothstep(3.,2.6,e));al=mix(al,st,smoothstep(1.0,.94,e));al*=1.-.55*smoothstep(-.05,.12,e)*smoothstep(.34,.2,e);float wa=smoothstep(.03,-.03,e)*(1.-br);
+      if(br>0.){vec2 d=abs(fract(vec2(u*.62+.5,s*.55))-.5);al=mix(al,vec3(.24,.245,.26)*(.8+.35*n2.a)*(1.-.5*smoothstep(.44,.49,max(d.x,d.y))),br*smoothstep(1.2,1.1,e));li=mix(li,.55,br*smoothstep(1.2,.8,e));}
+      gl=wa;al=mix(al,vec3(.010,.020,.030),wa);sh*=mix(1.,.45,wa*smoothstep(3.3,2.6,au));}}
+  else{ // 궁궐 : 박석 마당과 어도, 연못
+    float ct=smoothstep(15.0,14.9,au),pe=1e3;if(K>2.5){vec2 d=vec2(au,abs(s-51.))-vec2(11.6,9.2);pe=max(d.x,d.y);}
+    vec2 g=vec2(u,s)*vec2(.92,1.22);float ry=floor(g.y);g.x+=hs(int(ry),7,2);g.x+=.22*sin(ry*2.3+g.x*1.7);vec2 f=abs(fract(g)-.5);float h=hs(int(floor(g.x)),int(ry),6),j=smoothstep(.42,.485,max(f.x*1.02,f.y))*smoothstep(.5,.15,fw);
+    vec3 st=mix(vec3(.078,.086,.104),vec3(.140,.146,.164),h)*(.72+.55*n2.a)*(1.-.60*j),gs=mix(vec3(.026,.052,.034),vec3(.050,.080,.046),n2.a),ea=so*.80;
+    al=mix(mix(ea,gs,smoothstep(.45,.6,n1.a)),st,ct*step(K,2.5));if(K>2.5)al=mix(al,mix(ea*1.1,gs*1.1,smoothstep(.50,.62,n1.a)),ct);
+    float ro=smoothstep(1.95,1.88,au)*smoothstep(1.4,1.5,pe);vec2 d=abs(fract(vec2(u*.77+.5,s*.8))-.5);al=mix(al,vec3(.172,.176,.190)*(.8+.35*n2.a)*(1.-.45*smoothstep(.45,.49,max(d.x,d.y)))*(au<.65?1.12:.92),ro);
+    float lu=K>2.5?13.4:4.4,k=floor(s/8.);li+=lamp(vec2(au-lu,s-(k+.5)*8.),hs(int(k),u>0.?1:0,9))*1.05;
+    al=mix(al,vec3(.24,.245,.26)*(.75+.5*h),smoothstep(.85,.8,pe));gl=smoothstep(.03,-.03,pe);al*=1.-.6*smoothstep(.2,.0,abs(pe-.05));al=mix(al,vec3(.010,.020,.030),gl);}
+  if(gl>.01){vec4 a=texture(uNoise,q*.05+vec2(t*.006,t*.004)),b=texture(uNoise,q.yx*.17+vec2(-t*.014,t*.010));vec2 g=(a.rg-.5)*.075+(b.rg-.5)*.06;vec3 Nw=normalize(vec3(-g.x,1.,-g.y)),R=reflect(-V,Nw);float fr=.30+.5*pow(1.-max(dot(Nw,V),0.),4.),m=dot(R,SDIR.xyz);
+    add=(sky(R)*fr*1.5+vec3(1.15,1.10,.92)*(smoothstep(.9958,.9976,m)*.26+pow(max(m,0.),90.)*.07)+WA*.10*smoothstep(.50,.72,b.b)*(.4+a.a))*gl*(.55+.45*sh);li*=1.-gl;} // 물에 비친 달
+  vec3 am=mix(vec3(.02,.04,.07)+HOR.rgb*.12,SKLO.rgb*.50+SKHI.rgb*.62,N.y*.5+.5),col=al*(LCOL.rgb*max(dot(N,LDIR.xyz),0.)*sh+am+WA*li*2.6)+add;
+  o=vec4(fog(underCloud(col,wp),wp),1.);}`],
 sky:[`out vec2 nd;uniform mat4 uInv;out vec3 rd;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);nd=p;vec4 a=uInv*vec4(p,1.,1.);rd=a.xyz/a.w-EYE.xyz;gl_Position=vec4(p,1.,1.);}`,
 `in vec2 nd;in vec3 rd;out vec4 o;void main(){vec3 d=normalize(rd),c=sky(d);float az=atan(d.x,d.z),s=dot(d,SDIR.xyz);if(az<-1.5708)az+=6.28318;
-  vec2 sp=vec2(az*9.,d.y*22.);vec2 id=floor(sp*7.),f=fract(sp*7.)-.5;float h=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5);c+=smoothstep(.12,.0,length(f-vec2(h-.5,fract(h*91.)-.5)*.6))*step(.93,h)*smoothstep(.12,.5,d.y)*1.2*(.6+.4*sin(EYE.w*3.+h*90.))*(1.-SDIR.w*smoothstep(.25,.4,SKHI.b));
-  c=mix(c,mix(vec3(1.5,.42,.13),vec3(1.6,.86,.22),smoothstep(-.02,.17,d.y)),smoothstep(.98960,.98990,s)); // 해
+  vec2 sp=vec2(az*9.,d.y*22.);vec2 id=floor(sp*7.),f=fract(sp*7.)-.5;float h=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5);c+=smoothstep(.12,.0,length(f-vec2(h-.5,fract(h*91.)-.5)*.6))*step(.93,h)*smoothstep(.12,.5,d.y)*1.2*(.6+.4*sin(EYE.w*3.+h*90.))*(1.-min(SDIR.w,1.)*smoothstep(.25,.4,SKHI.b));
+  vec3 su=mix(vec3(1.5,.42,.13),vec3(1.6,.86,.22),smoothstep(-.02,.17,d.y));if(SCOL.w>.5)su=vec3(1.42,1.34,1.10)*(.72+.42*smoothstep(.62,.36,texture(uNoise,vec2(d.x,d.y)*1.7+.21).a));c=mix(c,su,smoothstep(.98960,.98990,s)); // 해, 밤에는 달
   float cl=texture(uNoise,vec2(az*.32+EYE.w*.0009,d.y*2.1)).a*.6+texture(uNoise,vec2(az*.9,d.y*7.)).a*.4;c=mix(c,HOR.rgb*1.25+SCOL.rgb*.09,smoothstep(.5,.72,cl)*smoothstep(.0,.05,d.y)*smoothstep(.42,.1,d.y)*.6);
   for(int i=0;i<2;i++){float k=float(i),n=texture(uNoise,vec2(az*(.21+k*.17)+k*.37,.13+k*.4)).a,r=texture(uNoise,vec2(az*(1.3+k*.6),.7)).a,m=(n-.40)*(.42-k*.16)+(r-.5)*.03+.012;c=mix(c,mix(HOR.rgb*vec3(.42,.34,.52),SKLO.rgb*.5,k),smoothstep(-.0015,.0015,m-d.y)*(.72+k*.2));}
   o=vec4(mix(c,HOR.rgb,smoothstep(.012,-.01,d.y)),1.);}`],
@@ -187,7 +216,7 @@ const GFX={q:2,meshes:[],spr:[[],[],[]],nS:0,rib:new Float32Array(9*26000),nR:0,
   // 카메라 준비. 게임 쪽에서 띠와 화면 좌표를 계산할 때도 쓴다
   GFX.camera=(eye,tgt,fov,asp,roll=0)=>{const up=norm3([Math.sin(roll),Math.cos(roll),-.0001]);const v=M4.look(eye,tgt,up);GFX.eye=eye;GFX.tgt=tgt;GFX.V=v;GFX.VP=M4.mul(M4.persp(fov,asp,1,1400),v);GFX.right=[v[0],v[4],v[8]];GFX.up=[v[1],v[5],v[9]]};
   GFX.project=(x,y,z)=>{const m=GFX.VP,w=m[3]*x+m[7]*y+m[11]*z+m[15];return[(m[0]*x+m[4]*y+m[8]*z+m[12])/w*.5+.5,(m[1]*x+m[5]*y+m[9]*z+m[13])/w*.5+.5]};
-  const setF=(vp,E)=>{const f=frame;let o=0;const s=a=>{f.set(a,o);o+=a.length};s(vp);s(E.sm);s([...GFX.eye,E.time]);s([...E.ldir,E.grow||0]);s([...E.lcol,0]);s([...E.sdir,E.land?1:0]);s([...E.scol,0]);s([...E.hi,0]);s([...E.lo,0]);s([...E.hor,0]);s([E.scroll,E.sea,E.cloudY,E.fog]);s([E.cloud,GFX.q,GFX.q,Math.min(12,E.isl.length)]);s([...GFX.right,0]);s([...GFX.up,0]);for(const i of E.isl.slice(0,12))s(i);gl.bindBuffer(gl.UNIFORM_BUFFER,ubo);gl.bufferSubData(gl.UNIFORM_BUFFER,0,f)};
+  const setF=(vp,E)=>{const f=frame;let o=0;const s=a=>{f.set(a,o);o+=a.length};s(vp);s(E.sm);s([...GFX.eye,E.time]);s([...E.ldir,E.grow||0]);s([...E.lcol,0]);s([...E.sdir,E.land||0]);s([...E.scol,E.night?1:0]);s([...E.hi,0]);s([...E.lo,0]);s([...E.hor,0]);s([E.scroll,E.sea,E.cloudY,E.fog]);s([E.cloud,GFX.q,GFX.q,Math.min(12,E.isl.length)]);s([...GFX.right,0]);s([...GFX.up,0]);for(const i of E.isl.slice(0,12))s(i);gl.bindBuffer(gl.UNIFORM_BUFFER,ubo);gl.bufferSubData(gl.UNIFORM_BUFFER,0,f)};
   const meshes=()=>{for(const m of GFX.meshes)if(m.n){gl.bindVertexArray(m.vao);gl.drawElementsInstanced(gl.TRIANGLES,m.t.length,gl.UNSIGNED_INT,0,m.n)}};
   GFX.render=E=>{if(gl.isContextLost()||!bloom.length)return;for(const m of GFX.meshes)if(m.n){gl.bindBuffer(gl.ARRAY_BUFFER,m.ib);gl.bufferSubData(gl.ARRAY_BUFFER,0,m.a,0,m.n*24)}
     if(GFX.nR){gl.bindBuffer(gl.ARRAY_BUFFER,ribBuf);gl.bufferSubData(gl.ARRAY_BUFFER,0,GFX.rib,0,GFX.nR*8)}
@@ -197,7 +226,7 @@ const GFX={q:2,meshes:[],spr:[[],[],[]],nS:0,rib:new Float32Array(9*26000),nR:0,
     gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);setF(E.sm,E);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);gl.bindFramebuffer(gl.FRAMEBUFFER,sh.f);gl.viewport(0,0,sh.n,sh.n);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);gl.useProgram(P.depth.p);meshes();gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.bindTexture(gl.TEXTURE_2D,sh.t);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,null);setF(GFX.VP,E);
     gl.bindFramebuffer(gl.FRAMEBUFFER,scene.mf||scene.f);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(P.obj.p);meshes();if(GFX.tiles.length){gl.useProgram(P.land.p);for(const[m,x,y,z,s]of GFX.tiles){gl.uniform4f(P.land.uO,x,y,z,s);gl.bindVertexArray(m.a);gl.drawArrays(gl.TRIANGLES,0,m.n)}}gl.bindVertexArray(quad);gl.useProgram(P.sea.p);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);if(E.sky){gl.useProgram(P.sky.p);gl.uniformMatrix4fv(P.sky.uInv,false,inv4(GFX.VP));gl.drawArrays(gl.TRIANGLES,0,3)}
+    gl.useProgram(P.obj.p);meshes();if(GFX.tiles.length){const L=E.land>1?P.city:P.land;gl.useProgram(L.p);for(const[m,x,y,z,s]of GFX.tiles){gl.uniform4f(L.uO,x,y,z,s);gl.bindVertexArray(m.a);gl.drawArrays(gl.TRIANGLES,0,m.n)}}gl.bindVertexArray(quad);gl.useProgram(P.sea.p);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);if(E.sky){gl.useProgram(P.sky.p);gl.uniformMatrix4fv(P.sky.uInv,false,inv4(GFX.VP));gl.drawArrays(gl.TRIANGLES,0,3)}
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
     gl.useProgram(P.spr.p);gl.bindVertexArray(sprVAO);const S=(i)=>{const n=(i<2?cut[i+1]:nS)-cut[i];if(n<=0)return;gl.bindBuffer(gl.ARRAY_BUFFER,sprBuf);for(let k=0;k<3;k++)gl.vertexAttribPointer(k,4,gl.FLOAT,false,48,cut[i]*48+k*16);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n)};
     S(0);if(GFX.nR){gl.useProgram(P.rib.p);gl.bindVertexArray(ribVAO);gl.drawArrays(gl.TRIANGLE_STRIP,0,GFX.nR);gl.useProgram(P.spr.p);gl.bindVertexArray(sprVAO)}S(1);gl.disable(gl.DEPTH_TEST);S(2);gl.disable(gl.BLEND);
