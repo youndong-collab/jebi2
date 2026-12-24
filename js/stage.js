@@ -14,11 +14,13 @@ const STAGES=[{name:'새벽 바다',ob:'새벽 바다를',next:['뒷바다','해
 // LOOP = [적의 수, 적의 체력, 편대가 나오는 빠르기, 쏘는 간격, 탄의 빠르기, 보스전 탄의 빠르기, 보스 체력, 보스가 격노하는 체력] 이 세기 1마다 늘어나는 몫
 const STEP=[0,2,4,6,7,8],LV=()=>STEP[Math.min(G?.loop||0,5)],LOOP=[.10,.20,.05,.10,.055,.04,.07,.06],lp=i=>1+LOOP[i]*LV();
 const ST=()=>STAGES[G?.stage||0],hd=()=>1+G.ph*.05+G.stage*.04;
-// 스테이지마다 적이 단단해지는 정도. 주포는 1스테이지 끝에서 거의 다 자라므로, 뒤로 갈수록 적이 버텨야 편대가 싱거워지지 않는다
+// 스테이지마다 적이 단단해지는 정도. 주포가 다 자란 뒤에도 편대가 싱거워지지 않게 한다
 const TOUGH=[1,1.3,1.9,2.6,2.9];
+// 1회차의 1, 2스테이지는 주포가 아직 자라는 중이라 적과 보스의 체력을 덜어 준다. [앞 구간, 뒷 구간, 중간 보스, 보스]
+const SOFT=[[.67,.75,.6,.66],[.85,.95,.85,1]],soft=i=>G.loop?1:SOFT[G.stage]?.[i]??1;
 const MOVE={},DRAW={},FIRE={}; // 다른 스테이지의 적은 여기에 움직임, 그리기, 쏘기를 더한다
 
-function spawn(k,n,mv){const d=KIND[k],s=Math.random()<.5?-1:1,gap={vee:0,hover:0,carry:0,rise:7,flit:13,dash:16,leaf:9,roll:16,glide:22,chime:0,swim:0,flock:0,wisp:0,toss:9,zig:9,mask:0,rocket:0,dart:26,hop:22,drop:0,dance:11,comet:24,bound:0,uturn:22,gyro:0}[mv]??15;if(k!='b')n=Math.round(n*lp(0));for(let i=0;i<n;i++)G.es.push({k,d,rx:d.r,rz:d.r*1.15,hp:d.hp*TOUGH[G.stage]*lp(1),mv,i,n,s,t:-i*gap,x:0,y:0,z:-999,vx:0,fl:0,cd:rnd(120,50)|0,v:i&1,ph:rnd(6.28),rz0:0,ry:0,off:1})}
+function spawn(k,n,mv){const d=KIND[k],s=Math.random()<.5?-1:1,gap={vee:0,hover:0,carry:0,rise:7,flit:13,dash:16,leaf:9,roll:16,glide:22,chime:0,swim:0,flock:0,wisp:0,toss:9,zig:9,mask:0,rocket:0,dart:26,hop:22,drop:0,dance:11,comet:24,bound:0,uturn:22,gyro:0}[mv]??15;if(k!='b')n=Math.round(n*lp(0));for(let i=0;i<n;i++)G.es.push({k,d,rx:d.r,rz:d.r*1.15,hp:d.hp*TOUGH[G.stage]*soft(G.ph)*lp(1),mv,i,n,s,t:-i*gap,x:0,y:0,z:-999,vx:0,fl:0,cd:rnd(120,50)|0,v:i&1,ph:rnd(6.28),rz0:0,ry:0,off:1})}
 function move(e){const t=e.t,W=F.hw,s=F.sk,px=e.x;switch(e.mv){
   case'snake':e.x=e.s*Math.sin(t*.024)*W*.68;e.z=Z(-.08)+t*.105*s;break;
   case'vee':{const o=e.i-(e.n-1)/2;e.x=e.s*W*.18+o*Math.min(2.5,W*1.5/e.n);e.z=Z(-.1)-Math.abs(o)*1.7+t*.12*s;break}
@@ -76,7 +78,7 @@ const BOSSES={
    // 양 날개에서 흔들리며 쏟아지는 두 줄기와 호위
    function stream(b,t,R){go(b,Math.sin(b.t*.013)*F.hw*.4,Z(.22));if(t==8)spawn('k',R?5:4,'vee');if(t>60&&t<180&&t%(R?8:10)==0)for(const s of[-1,1])shoot(b.x+s*1.9,b.z-1.6,1.571+s*(Math.sin((t-60)*.045)*.75-.2),.105,s>0?1:0);return t>200}]}};
 function callBoss(id){G.warn=150;G.next=id;SND.play('off');SND.sfx('warn');const d=BOSSES[id];$('warn').innerHTML=`<b>경고</b><span>${d.nm}</span><small>${d.sb}</small>`;$('warn').className='on';msgT=1}
-function bossIn(id){const d=BOSSES[id],e={k:'B',id,d,rx:d.rx,rz:d.rz,hp:d.hp*lp(6),max:d.hp*lp(6),x:0,y:-20,z:Z(.3),t:0,at:0,ai:0,rest:20,sd:Math.random()<.5?-1:1,u:[],fl:0,vx:0,ph:0,off:1,on:0};G.boss=e;G.es.push(e);SND.play(ST().songs[id==ST().mid?1:3]);return e}
+function bossIn(id){const d=BOSSES[id],h=d.hp*lp(6)*soft(id==ST().mid?2:3),e={k:'B',id,d,rx:d.rx,rz:d.rz,hp:h,max:h,x:0,y:-20,z:Z(.3),t:0,at:0,ai:0,rest:20,sd:Math.random()<.5?-1:1,u:[],fl:0,vx:0,ph:0,off:1,on:0};G.boss=e;G.es.push(e);SND.play(ST().songs[id==ST().mid?1:3]);return e}
 function boss(b){const px=b.x,d=b.d;if(!b.on){if(d.enter(b,b.t)){b.on=1;b.off=0;b.y=0;b.spin=0;b.roll=0}b.vx=b.x-px;return}
   const R=b.hp<b.max*(.45+LOOP[7]*LV())||b.rage?1:0;if(R&&!b.R){b.R=1;if(!G.dev){item(b.x,b.z+1.5,1);if(G.p.pow<6)item(b.x+(b.x>0?-2.8:2.8),b.z+.6,0)}SND.sfx('laser');G.shake=10;part({x:b.x,y:.3,z:b.z,s:1,ds:.5,life:26,k:2,r:4,g:.8,b:.4,pr:.12})}
   if(b.bu&&b.t%9==0){b.bu--;shoot(b.x,b.z+1,aim(b.x,b.z+1),.12);SND.sfx('guard')}

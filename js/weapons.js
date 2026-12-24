@@ -1,17 +1,19 @@
 'use strict';
 /* 무기 : 주포 1~6단계와 보조무기 0~6번 각 1~6단계. 규칙과 단계별 수치는 1편을 따르고, 표현은 입체로 새로 만들었다
+   주포는 힘 아이템을 PUP 개 모을 때마다 한 단계 오른다 (G.p.pow 단계, G.p.pn 모은 개수). 3초 무적은 하나를 집을 때마다 받는다
    G.sub = {id 번호, lv 단계, am 남은 탄}
    탄을 다 쓰면 같은 무기의 한 단계 아래로 내려가 절반의 탄으로 시작하고, 1단계에서 다 쓰면 0번이 된다. 같은 무기를 집으면 한 단계 오르고 탄이 가득 찬다 */
 const WN=['바람개비','깃털 유도탄','달 방패','번개','물결파','불꽃','종소리'],FN=['회오리 제비','깃털 제비','달빛 제비','번개 제비','물결 제비','불새','범종 제비','황금 제비'];
 const WG=[[.75,1.5,.45],[.35,1.6,.8],[.95,1.05,1.7],[1.9,1.5,.55],[.35,.95,2.1],[2.2,.85,.25],[.4,1.6,1.45],[2.2,1.5,.45]]; // 빛깔 (7은 황금 제비)
 const A=(v,...a)=>a[v-1],SD=1.7,PX=.115; // SD 2편 적의 체력에 맞춘 피해 배율, PX 1편 1픽셀의 크기
 const MOON=[[2,1.8,18],[2,2.4,19],[3,2.4,20],[3,3,21],[4,3.1,23],[5,3.6,26]];
+const PUP=3;
 const formId=()=>!G?-1:G.sub.lv==6?G.sub.id:G.p.pow==6?7:-1,shipMesh=()=>{const i=formId();return i<0?SHIP:SHIPS.forms[i]};
 
 /* ---------- 아이템 ---------- */
 function transform(i){const p=G.p;say(FN[i],i==7?'주포 최고 단계':WN[i]+' 최고 단계',130);SND.sfx('max');G.shake=Math.max(G.shake,8);p.morph=40;GFX.flash=Math.max(GFX.flash,.22);const c=WG[i];
   for(let k=0;k<3;k++)part({x:p.x,y:.1,z:p.z,s:.5+k*.5,ds:.34+k*.1,life:34+k*6,k:2,r:c[0]*1.7,g:c[1]*1.7,b:c[2]*1.7,pr:.10});for(let k=0;k<34;k++){const a=k/34*6.283,q=FIVE[k%4],v=rnd(.34,.18);part({k:4,x:p.x,z:p.z,vx:Math.cos(a)*v,vz:Math.sin(a)*v,s:.07,st:9,life:rnd(44,26)|0,r:q[0]*2.4,g:q[1]*2.4,b:q[2]*2.4,dr:.955})}}
-function takeP(){const p=G.p,o=formId();p.inv=Math.max(p.inv,180);p.sh=180;if(p.pow<6){p.pow++;const n=formId();if(n==7&&o!=7)transform(7);else toast(`주포 ${p.pow}단계 · 3초 무적`)}else{G.score+=1500;toast('3초 무적 · +1,500')}hud()}
+function takeP(){const p=G.p,o=formId();p.inv=Math.max(p.inv,180);p.sh=180;if(p.pow<6&&++p.pn<PUP){if(G.t-(p.up??-99)>45)toast(`힘 ${p.pn}/${PUP} · 3초 무적`)}else if(p.pow<6){p.pn=0;p.pow++;p.up=G.t;const n=formId();toast(`주포 ${p.pow}단계 · 3초 무적`);if(n==7&&o!=7)transform(7);else SND.sfx('up')}else{G.score+=1500;toast('3초 무적 · +1,500')}hud()}
 const FULL=id=>id==0?0:id==2?60:99,HALF=id=>Math.ceil(FULL(id)/2);
 function takeSub(id){const S=G.sub,same=S.id==id,o=S.lv,was=formId();let v=same?Math.min(6,S.lv+1):Math.max(1,S.lv-2);
   G.sub={id,lv:v,am:same?FULL(id):id==2?HALF(id):id?65:0};const now=formId();

@@ -67,11 +67,11 @@ function drawParts(){for(const p of parts){const k=p.t/p.life;if(p.k>=20){GFX.pu
     const f=1-k;GFX.sp(1,p.x,p.y,p.z,p.s,p.r*f,p.g*f,p.b*f,p.a,p.k,p.k==4?Math.atan2(p.vz,p.vx):p.rot,p.st,p.pr||0)}}
 
 /* ---------- 한 걸음 ---------- */
-function newGame(stage=0,ph=0,loop=0){G={stage,ph,loop,gw:0,intro:0,t:0,wt:0,wi:0,score:0,ships:4,ext:20000,kills:0,bn:0,shake:0,slow:0,warn:0,clear:0,warp:1,mx:ph,es:[],eb:[],ms:[],it:[],bolts:[],rings:[],lz:[],mates:[],camx:0,sub:{id:0,lv:1,am:0},p:{x:0,z:0,vx:0,vz:0,bank:0,pit:0,cd:0,sc:0,inv:150,sh:0,dead:0,pow:Math.min(6,1+stage*2+Math.min(2,loop)),tr:[[],[],[],[]],mo:[]},boss:null};view.c=0;state='play';$('warn').className='';const s=SND.SONG[ST().songs[ph*2]];if(SND.now!=s)SND.play(ST().songs[ph*2]);SND.sfx('go');hud(1);if(stage)openStage(stage,ph)}
+function newGame(stage=0,ph=0,loop=0){G={stage,ph,loop,gw:0,intro:0,t:0,wt:0,wi:0,score:0,ships:4,ext:20000,kills:0,bn:0,shake:0,slow:0,warn:0,clear:0,warp:1,mx:ph,es:[],eb:[],ms:[],it:[],bolts:[],rings:[],lz:[],mates:[],camx:0,sub:{id:0,lv:1,am:0},p:{x:0,z:0,vx:0,vz:0,bank:0,pit:0,cd:0,sc:0,inv:150,sh:0,dead:0,pow:Math.min(6,(loop?4:1)+stage*2),pn:0,tr:[[],[],[],[]],mo:[]},boss:null};view.c=0;state='play';$('warn').className='';const s=SND.SONG[ST().songs[ph*2]];if(SND.now!=s)SND.play(ST().songs[ph*2]);SND.sfx('go');hud(1);if(stage)openStage(stage,ph)}
 // 엔딩을 본 만큼 다음 회차가 열린다. RD 첫 화면에서 고른 회차
 const openLoop=()=>Math.min(99,Math.max(+load('loop',0)||0,load('end')?1:0));let RD=0;
 // 엔딩 뒤 다음 회차로 : 점수, 남은 기체, 무기를 그대로 가지고 떠난다
-function nextLoop(){const o=G,r=o.end.rec;endOff();view.k=0;view.c=0;newGame(0,0,o.loop+1);Object.assign(G,{score:o.score,ships:o.ships,ext:o.ext,sub:o.sub,past:{t:r.t,kills:r.kills,lost:r.lost}});G.p.pow=o.p.pow;scenery(1);hud(1)}
+function nextLoop(){const o=G,r=o.end.rec;endOff();view.k=0;view.c=0;newGame(0,0,o.loop+1);Object.assign(G,{score:o.score,ships:o.ships,ext:o.ext,sub:o.sub,past:{t:r.t,kills:r.kills,lost:r.lost}});G.p.pow=o.p.pow;G.p.pn=o.p.pn;scenery(1);hud(1)}
 function die(){const p=G.p;if(p.inv||p.dead||G.clear)return;p.dead=95;G.ships--;G.lost=(G.lost||0)+1;boom(p.x,p.z,1.7,[[.15,.4,.95],[.2,.8,.8],[.95,.9,.8]]);SND.sfx('big');G.shake=18;G.slow=26;GFX.flash=.35;p.pow=Math.max(1,p.pow-1);G.sub={id:0,lv:1,am:0};p.tr=[[],[],[],[]];hud()}
 const keys={};let drag=null,hudLater=0;
 function step(){mark();time++;if(state=='title'){scenery();stepParts();return}if(state=='end'){stepEnd();return}if(state!='play'&&state!='over')return;const p=G.p;
@@ -80,7 +80,7 @@ function step(){mark();time++;if(state=='title'){scenery();stepParts();return}if
   // 기체
   if(view.k<1){p.x=0;p.z=mix(0,F.bot-F.L*.2,ease(view.k));p.inv=100}
   else if(G.intro){stepIntro();p.x=0;p.vx=Math.sin(G.intro*.035)*.03;p.z=F.bot-F.L*.2}
-  else if(p.dead){if(!--p.dead){if(G.ships<=0){over(0);p.dead=1e9}else{p.x=0;p.z=F.bot+3;p.inv=170;p.enter=40;if(G.boss&&!G.boss.dying&&p.pow<5&&!G.dev){item(rnd(4,-4),Z(.04),0);toast('보급이 내려옵니다')}}}}
+  else if(p.dead){if(!--p.dead){if(G.ships<=0){over(0);p.dead=1e9}else{p.x=0;p.z=F.bot+3;p.inv=170;p.enter=40;if(G.boss&&!G.boss.dying&&p.pow<5&&!G.dev){const x=rnd(4,-4);for(let i=-1;i<2;i++)item(x+i*1.35,Z(.04),0);toast('보급이 내려옵니다')}}}}
   else if(G.clear){const ox=p.x,k=G.clear>CL.song?.03:.008;p.x+=(0-p.x)*k;p.z+=(Z(.62)-p.z)*k;p.vx+=((p.x-ox)-p.vx)*.2;p.vz*=.9}
   else{let dx=(keys.R|0)-(keys.L|0),dz=(keys.D|0)-(keys.U|0),f=keys.F|0,x=keys.X?2:0;for(const g of navigator.getGamepads?.()||[]){if(!g)continue;if(Math.abs(g.axes[0])>.25)dx=g.axes[0];if(Math.abs(g.axes[1])>.25)dz=g.axes[1];const b=i=>g.buttons[i]?.pressed;if(b(14))dx=-1;if(b(15))dx=1;if(b(12))dz=-1;if(b(13))dz=1;if(b(0))f=1;if(b(1)||b(2))x=2}
     if(drag||(G.dev&&DV.auto)){f=1;x=x||1} // 손가락(또는 누른 마우스)으로 움직이는 동안에는 두 무기를 함께 쏜다
@@ -127,7 +127,7 @@ function tail(e,n,sp,w,y,off,cols=OB,ti=time){const C=cols||OB,P=[...Array(n)].m
 
 /* ---------- 계기와 창 ---------- */
 const BIRD='<svg viewBox="0 0 38 30" aria-hidden="true"><path d="M19 0l3 9 16 9-13-1-4 3 5 10-7-7-7 7 5-10-4-3-13 1 16-9z"/></svg>';let msgT=0;
-const pips=(n,c)=>`<i class="pip" style="--c:${c}">${'<u class="f"></u>'.repeat(n)}${'<u></u>'.repeat(6-n)}</i>`,hudArm=()=>{const p=G.p,S=G.sub;const n=Math.max(0,G.ships-(p.dead?0:1));$('ships').innerHTML=(n>7?BIRD+`<b>×${n}</b>`:BIRD.repeat(n))+(G.loop?`<b>${G.loop+1}회차</b>`:'');$('arm').innerHTML=`<div>주포${pips(p.pow,'#ffc648')}</div><div>${S.id} ${WN[S.id]}${pips(S.lv,WC[S.id])}${S.id?`<em${S.am<10?' class="low"':''}>${Math.ceil(S.am)}</em>`:''}</div>`};
+const pips=(n,c)=>`<i class="pip" style="--c:${c}">${'<u class="f"></u>'.repeat(n)}${'<u></u>'.repeat(6-n)}</i>`,hudArm=()=>{const p=G.p,S=G.sub;const n=Math.max(0,G.ships-(p.dead?0:1));$('ships').innerHTML=(n>7?BIRD+`<b>×${n}</b>`:BIRD.repeat(n))+(G.loop?`<b>${G.loop+1}회차</b>`:'');$('arm').innerHTML=`<div>주포${pips(p.pow,'#ffc648')}${p.pow<6?`<em>${p.pn}/${PUP}</em>`:''}</div><div>${S.id} ${WN[S.id]}${pips(S.lv,WC[S.id])}${S.id?`<em${S.am<10?' class="low"':''}>${Math.ceil(S.am)}</em>`:''}</div>`};
 let toT=0;const toast=s=>{$('toast').textContent=s;$('toast').classList.add('on');toT=110};
 function hud(first){$('hud').classList.remove('off');$('pb').hidden=false;hudArm();if(first){ui.hidden=true;$('logo').hidden=true;say(ST().name,G.loop?`${G.loop+1}회차 · 바람이 더 거세집니다`:TOUCH?'화면을 누른 채 끌면 움직이며 공격합니다':'방향키 이동 · Z 주포 · X 보조무기',230)}}
 const say=(a,b,n)=>{$('msg').innerHTML=a+(b?`<small>${b}</small>`:'');$('msg').classList.add('on');msgT=n};

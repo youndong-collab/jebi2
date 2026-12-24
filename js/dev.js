@@ -9,7 +9,7 @@ function devTargets(){G.es=[];G.eb=[];G.lz=[];G.boss=null;G.warn=0;G.clear=0;G.m
   if(BOSSES[t]){const n=STAGES.findIndex(s=>s.mid==t||s.boss==t);if(n!=G.stage){G.stage=n;scenery(1)}G.ph=G.mx=STAGES[n].boss==t?1:0;G.gw=G.ph?1:.3;bossIn(t)}else if(!DSN&&SND.now!=SND.SONG[ST().songs[0]])SND.play(ST().songs[0])}
 let DSN='';
 function devMove(e){const px=e.x;if(e.dv){const a=e.t*.022+e.dv;e.x=Math.cos(a)*F.hw*.7;e.z=e.bz+Math.sin(a)*F.L*.14}else{e.x=e.bx+Math.sin(e.t*.02)*.2;e.z=e.bz}e.vx=e.x-px}
-function devApply(){const p=G.p;if(DV.w==7){p.pow=DV.lv;G.sub={id:0,lv:1,am:0}}else{p.pow=1;G.sub={id:DV.w,lv:DV.lv,am:FULL(DV.w)}}G.ms=[];G.rings=[];G.bolts=[];G.dh=[];G.dm=0;p.cd=p.sc=0;const f=formId();if(f>=0)transform(f);hud();devUI()}
+function devApply(){const p=G.p;if(DV.w==7){p.pow=DV.lv;G.sub={id:0,lv:1,am:0}}else{p.pow=1;G.sub={id:DV.w,lv:DV.lv,am:FULL(DV.w)}}G.ms=[];G.rings=[];G.bolts=[];G.dh=[];G.dm=0;p.cd=p.sc=p.pn=0;const f=formId();if(f>=0)transform(f);hud();devUI()}
 function devStep(){const p=G.p;if(DV.god)p.inv=Math.max(p.inv,2);if(DV.w<7&&DV.inf)G.sub={id:DV.w,lv:DV.lv,am:FULL(DV.w)};if(!G.es.length&&!G.boss&&!G.clear&&++G.rs>50){G.rs=0;devTargets()}
   if(G.boss)G.boss.rage=DV.rage;if(DV.shots&&!G.boss&&G.t%45==0)for(let i=-2;i<3;i++)shoot(0,Z(.06),aim(0,Z(.06))+i*.2,.10,i&1);
   if(G.t%30==0){G.dh.push(G.dm);G.dm=0;if(G.dh.length>10)G.dh.shift();$('dps').textContent=(G.dh.reduce((a,b)=>a+b,0)/G.dh.length*2).toFixed(1)}}
