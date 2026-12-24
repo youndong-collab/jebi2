@@ -10,7 +10,7 @@ let state='boot',G=null,time=0,qSet=load('q','auto'),q=qSet=='auto'?(TOUCH?1:2):
 const F={hw:13,top:-20,bot:10,L:30,sk:1,h:30,P:62*RAD,f:38*RAD,asp:1};
 function fit(){const w=innerWidth,h=innerHeight,a=w/h;F.asp=a;const P=F.P,f=F.f,wk=Math.cos(f/2)*Math.tan(f/2)*a/Math.sin(P+f/2),lk=1/Math.tan(P-f/2)-1/Math.tan(P+f/2);
   let H=30/lk;const need=a<1?8.2:11;if(wk*H<need)H=need/wk;F.h=H;F.L=lk*H;F.hw=Math.min(13.5,wk*H*(a<1?1.12:.92));F.top=-F.L*.62;F.bot=F.L*.38;F.ez=F.bot+H/Math.tan(P+f/2);F.sk=1+(F.L/30-1)*.45;F.wk=wk*H;
-  if(G){G.p.x=clamp(G.p.x,-F.hw,F.hw);G.p.z=clamp(G.p.z,F.top+F.L*.25,F.bot-F.L*.06)}GFX.resize(w,h,devicePixelRatio||1,q);drawLogo()}
+  if(G){G.p.x=clamp(G.p.x,-F.hw,F.hw);G.p.z=clamp(G.p.z,F.top+F.L*.25,F.bot-F.L*.06)}GFX.resize(w,h,devicePixelRatio||1,q)}
 const Z=k=>F.top+k*F.L;
 const ENV={
  title:{ldir:norm3([-.62,.60,-.42]),lcol:[2.5,2.05,1.75],sdir:norm3([.68,.105,.80]),scol:[2.6,1.15,.36],hi:[.008,.014,.085],lo:[.13,.045,.19],hor:[.74,.235,.115],fog:.0021,cloud:.85},
@@ -151,14 +151,8 @@ for(const n of['gesturestart','contextmenu'])document.addEventListener(n,e=>e.pr
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();SND.suspend()}else if((state=='title'||state=='end')&&SND.ac)SND.init()});addEventListener('resize',()=>GFX.gl&&fit());
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();state='lost'});cv.addEventListener('webglcontextrestored',()=>location.reload());
 
-// 로고 : 1편의 획을 그대로 쓰고 금빛 면과 붉은 2를 더했다
-function drawLogo(){const c=$('logo'),k=Math.min(3,Math.max(1.5,devicePixelRatio||1))*1.7,w=462,h=132;if(c.width==Math.round(w*k))return;c.width=Math.round(w*k);c.height=Math.round(h*k);const x=c.getContext('2d');
-  const path=(z,gw)=>{z.lineJoin='miter';z.lineWidth=gw;const L=(...p)=>{z.beginPath();for(let i=0;i<p.length;i+=2)z.lineTo(p[i],p[i+1]);z.stroke()},Q=(...p)=>{z.beginPath();for(let i=0;i<p.length;i+=2)z.lineTo(p[i],p[i+1]);z.closePath();z.fill();if(gw>13){const o=z.lineWidth;z.lineWidth=gw-13;z.stroke();z.lineWidth=o}};
-    Q(2,12,56,12,52,26,0,26);Q(22,24,38,24,30,50,-8,92,4,58);Q(28,42,38,36,58,84,40,68);L(50,48,68,48);L(69,8,69,90);L(90,0,90,102);L(118,12,118,84);L(158,12,158,84);L(118,46,158,46);L(112,79,164,79);L(190,0,190,102);
-    Q(246,-6,274,-6,270,7,242,7);Q(214,15,308,15,304,28,210,28);z.beginPath();z.ellipse(258,50,18,13.5,0,0,7);z.stroke();L(258,66,258,86);Q(200,82,320,82,308,96,204,96)},
-    two=(z,gw)=>{z.lineJoin='miter';z.lineWidth=gw;z.beginPath();z.moveTo(346,30);z.bezierCurveTo(350,-2,404,-4,404,28);z.bezierCurveTo(404,52,368,64,348,92);z.lineTo(414,92);z.stroke()};
-  const lay=(f,c,gw,dx,dy)=>{x.save();x.scale(k,k);x.translate(20+dx,16+dy);x.transform(1,0,-.1,1,8,0);x.fillStyle=x.strokeStyle=c;f(x,gw);x.restore()},gr=a=>{const g=x.createLinearGradient(0,-6,0,102);a.forEach(([o,c])=>g.addColorStop(o,c));return g};
-  for(const[f,a,b]of[[path,'#5a2410',gr([[0,'#fffdf0'],[.35,'#ffe49a'],[.62,'#ffc247'],[1,'#f08a2c']])],[two,'#4a0818',gr([[0,'#ffd0b8'],[.4,'#ff6a50'],[1,'#c81838']])]]){lay(f,'#120a24',18,0,3);lay(f,a,14,0,3);lay(f,'#fff8e0',13.4,0,-.7);lay(f,b,12.6,0,.2)}}
+// 제목 그림이 다 오면 날개가 펼쳐지고 글자가 내려앉는다 (움직임은 index.html의 #logo)
+{const im=new Image,on=()=>$('logo').classList.add('on');im.onload=()=>im.decode().then(on,on);im.src='logo.webp'}
 
 /* ---------- 돌리기 ---------- */
 let last=0,acc=0,fN=0,fT=0,slowN=0,fpsV=0;
