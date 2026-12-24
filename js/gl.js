@@ -167,12 +167,49 @@ void main(){float t=EYE.w,K=uO.x,rv=rr.x,pd=rr.y,gl=0.;vec2 q=wp.xz-vec2(0.,PRM.
       float gk=length(lp-vec2(-9.,56.));sd=mix(sd,vec3(.68,.43,.050)*(.65+.55*n3.a),smoothstep(5.6,2.6,gk+(n2.a-.5)*3.)*smoothstep(.30,.50,n3.a+.20*smoothstep(5.,2.,gk)));sd=mix(sd,leafC(h*.5)*.9,step(.90,h)*smoothstep(-3.5,-.5,e));al=mix(al,sd,yd);N=normalize(mix(N,vec3(0.,1.,0.),yd));}}
   vec3 am=mix(vec3(.05,.07,.07)+HOR.rgb*.12,SKLO.rgb*.50+SKHI.rgb*.62,N.y*.5+.5),col=al*(LCOL.rgb*max(dot(N,LDIR.xyz),0.)*sh+am)+add;
   o=vec4(fog(underCloud(col,wp),wp),1.);}`],
+star:[0,
+// 별바다 : 눈에서 나간 빛줄기를 점점 깊은 층에 대어 별과 성운이 서로 다른 빠르기로 흐르게 한다. ISL = 먼 천체(x, z, 반지름, 종류). 은하수의 길은 starsea.js의 river와 같아야 한다
+`in vec3 wp;out vec4 o;
+float hs(int a,int b,int c){uint x=uint(a)*374761393u+uint(b)*668265263u+uint(c)*1274126177u;x=(x^(x>>13u))*1103515245u;return float((x^(x>>16u))&65535u)/65535.;}
+vec3 stars(vec2 p,float sc,float th,int k){vec2 u=p*sc,i=floor(u),f=u-i-.5;float h=hs(int(i.x),int(i.y),k);if(h<th)return vec3(0.);float a=fract(h*917.3),b=fract(h*571.9),s=(h-th)/(1.-th),r=length(f-(vec2(a,b)-.5)*.6),fw=length(fwidth(p))*sc,w=max(.045+.05*s*s,fw*.75),g=exp(-r*r/(w*w))*(.22+1.5*s*s*s*s)+.05*s*s*s*exp(-r*7.);return mix(vec3(.60,.78,1.25),vec3(1.2,.94,.72),step(.74,a))*g*(.74+.26*sin(EYE.w*(1.2+3.*b)+h*90.))*smoothstep(.5,.4,max(abs(f.x),abs(f.y)))*smoothstep(.80,.18,fw);}
+float cov=0.;
+float crat(vec2 p,vec2 l,int k){vec2 i=floor(p),f=p-i;float v=0.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 c=vec2(float(x),float(y));float h=hs(int(i.x+c.x),int(i.y+c.y),k),R=.16+.26*fract(h*31.7);if(h<.35)continue;vec2 e=f-c-.5-.5*(vec2(h,fract(h*57.))-.5);float d=length(e)/R;if(d<1.25)v+=(d<.85?dot(e,l)/R*.9-.12:-dot(e,l)/R*.55*smoothstep(1.25,1.,d)+.10*smoothstep(1.25,1.,d));}return v;}
+float el(vec2 p,vec2 c,vec2 r,float a){p-=c;p=vec2(p.x*cos(a)+p.y*sin(a),p.y*cos(a)-p.x*sin(a))/r;return smoothstep(1.18,.82,length(p));}
+vec3 orb(vec4 q,vec3 rd,vec3 col){vec3 C=vec3(q.x,-70.,q.y),oc=EYE.xyz-C,L=normalize(vec3(-.60,.62,-.38));float R=q.z,b=dot(oc,rd),d=sqrt(max(dot(oc,oc)-b*b,0.));int ty=int(q.w+.5);if(d>R*2.6||b>0.)return col;
+  if(ty==3){float k=(C.y-EYE.y)/rd.y;vec2 p=(EYE.xyz+rd*k-C).xz;p=vec2(p.x*.90+p.y*.43,(p.y*.90-p.x*.43)/.56);float r=length(p)/R*9.;if(r>9.)return col;float n=texture(uNoise,p*.021+.3).a,ph=atan(p.y,p.x)-log(r*1.6+.35)*2.6+(n-.5)*1.5-EYE.w*.004,arm=pow(.5+.5*cos(2.*ph),2.2),fa=exp(-r*.40)*smoothstep(9.,5.5,r),du=pow(.5+.5*cos(2.*ph+1.3),4.)*smoothstep(.8,2.,r),wa=smoothstep(3.4,.6,r);
+    return col*(1.-.5*fa)+(mix(vec3(.10,.17,.46),vec3(.55,.36,.22),wa)*fa*(.12+1.25*arm*(.45+n))*(1.-.6*du)+vec3(.75,.56,.36)*(exp(-r*r*2.2)*.9+exp(-r*1.5)*.35))*.62;}
+  vec4 rg=vec4(0.);float tr=1e9,th=-b-sqrt(max(R*R-d*d,0.));vec3 n=normalize(vec3(.40,.86,-.31));
+  if(ty==0){tr=dot(-oc,n)/dot(rd,n);vec3 p=oc+rd*tr;float rr=length(p)/R,g=.64+.36*sin(rr*47.)*sin(rr*19.+1.),dl=dot(p,L),sh=dl<0.?smoothstep(R*.95,R*1.05,length(p-L*dl)):1.;rg=vec4(vec3(.46,.38,.31)*(.12+.88*sh)*g,smoothstep(1.28,1.34,rr)*smoothstep(2.32,2.22,rr)*(1.-.92*exp(-pow((rr-1.90)/.035,2.)))*(rr<1.5?.40:rr<1.9?.88:.62)*step(0.,tr));}
+  if(ty==1)col+=vec3(.20,.24,.36)*exp(-max(d-R,0.)*.16)*.62*smoothstep(R*2.6,R*1.5,d);if(ty==2)col+=vec3(.03,.13,.32)*exp(-max(d-R,0.)*.7);
+  if(tr>th)col=mix(col,rg.rgb,rg.a);float a=smoothstep(R,R-.16,d);if(a>0.){vec3 N=(oc+rd*th)/R,al;float li=clamp(dot(N,L)*1.12,0.,1.);
+    if(ty==0){float la=dot(N,n),t=texture(uNoise,vec2(dot(N,vec3(.8,0.,.6))*.16+.1,la*.55)).a-.5,s=la*9.+t*3.4;al=mix(mix(vec3(.42,.27,.19),vec3(.60,.46,.33),.5+.5*sin(s*1.9)),vec3(.36,.20,.17),.45*(.5+.5*sin(s*4.3+1.2)));float rs=dot(N,L);vec3 e=N*R,w=e-n*(dot(e,n)/dot(L,n))*0.;al*=1.-.42*exp(-pow((la-.10)/.05,2.));}
+    else if(ty==1){vec2 p=N.xz;float m=texture(uNoise,p*.33+.21).a,k=texture(uNoise,p*1.3).a;al=vec3(.50,.51,.54)*(.72+.5*k);vec2 r=p+(vec2(k,texture(uNoise,p*1.1+.4).a)-.5)*.16;
+      // 달의 검은 무늬 : 방아 찧는 토끼
+      float rb=max(max(max(el(r,vec2(.16,.10),vec2(.27,.20),.35),el(r,vec2(-.13,-.10),vec2(.15,.13),.2)),max(el(r,vec2(-.02,-.36),vec2(.062,.20),.25),el(r,vec2(-.20,-.36),vec2(.062,.20),-.12))),max(max(el(r,vec2(-.50,.24),vec2(.15,.17),0.),el(r,vec2(-.34,.02),vec2(.05,.26),.5)),el(r,vec2(.34,.30),vec2(.17,.11),-.4)));al*=1.-.42*rb;al*=mix(1.,.82,smoothstep(.5,.7,m));vec2 l=-normalize(L.xz);float cr=crat(p*3.2+3.,l,3)*.55+crat(p*7.5,l,4)*.40;al*=1.+cr*(1.-.35*rb);al=mix(al,al*vec3(1.08,1.0,.86),.7);}
+    else{float w=texture(uNoise,N.xz*.42+vec2(EYE.w*.0008,.2)).a,l=texture(uNoise,N.xz*.27+.6).a;al=mix(vec3(.02,.09,.26),vec3(.07,.18,.10),smoothstep(.54,.60,l));al=mix(al,vec3(.55,.60,.66),smoothstep(.55,.75,w)*.85);al+=vec3(.05,.16,.34)*pow(1.-max(-dot(N,rd),0.),2.5);}
+    col=mix(col,al*(.035+.80*li),a);cov=max(cov,a);}
+  if(tr<=th)col=mix(col,rg.rgb,rg.a);return col;}
+void main(){vec3 r=wp-EYE.xyz,rd=normalize(r);float t=EYE.w,K=LDIR.w,D=1.-.86*LCOL.w;vec2 S=vec2(0.,PRM.x),q=wp.xz-S,q2=(EYE.xyz+r*1.7).xz-S,q3=(EYE.xyz+r*2.6).xz-S*.9;
+  // 성운
+  vec2 w=texture(uNoise,q3*.0031).ab-.5;float n=texture(uNoise,q3*.0052+w*.22).a*.66+texture(uNoise,q3*.019+w*.35).a*.34,m=texture(uNoise,q3*.0037+vec2(.4,.1)-w*.2).a,e=smoothstep(.44,.80,n);
+  vec3 col=mix(vec3(.0050,.0085,.030),vec3(.0130,.0060,.030),K);col+=e*mix(mix(vec3(.075,.040,.205),vec3(.012,.085,.165),smoothstep(.35,.62,m)),mix(vec3(.128,.040,.150),vec3(.035,.075,.200),smoothstep(.35,.62,m)),K);
+  col+=stars(q3,.17,.70,1)+stars(q2,.30,.74,2)*.8;
+  for(int i=0;i<int(CLD.w);i++)col=orb(ISL[i],rd,col);
+  // 하늘빛(오로라) 두 자락 : 뒷 구간
+  if(K>.02){vec2 a=(EYE.xyz+r*1.35).xz-S;for(int i=0;i<2;i++){float f=float(i),c=(f*2.-1.)*9.+8.*sin(a.y*.023+f*2.4+t*.06)+3.*sin(a.y*.061-t*.09+f),d=(a.x-c)*(1.-2.*f),st=texture(uNoise,vec2((a.y+d*.8)*.024+t*.006,f*.37+t*.004)).a*.6+texture(uNoise,vec2((a.y+d*.8)*.085-t*.012,f*.61)).a*.4,b=smoothstep(-2.6,1.8,d)*exp(-max(d,0.)*.17)*(.18+.95*smoothstep(.34,.72,st));col+=mix(vec3(.05,.42,.34),vec3(.34,.10,.44),smoothstep(0.,9.,d))*b*.42*K;}}
+  // 은하수 : 별가루가 물살을 이루어 흐른다
+  float c=5.2*sin(q.y*.021)+2.6*sin(q.y*.0093+1.),x=q.x-c,W=4.7+1.3*sin(q.y*.037),g=exp(-x*x/(W*W)),f1=texture(uNoise,vec2(x*.050,(q.y-t*.55)*.0165)).a,f2=texture(uNoise,vec2(x*.13+f1*.35,(q.y-t*1.1)*.052)).a,la=smoothstep(.50,.76,texture(uNoise,vec2(x*.060+.5,q.y*.012+.3)).a)*exp(-x*x/9.);
+  float b=g*(.22+1.10*smoothstep(.30,.80,f1*.62+f2*.38))*(1.-.72*la)*(1.-.45*K);col=mix(col,col*.55,g*.6);col+=mix(vec3(.10,.155,.36),vec3(.40,.47,.70),b*b)*b*.74+vec3(.20,.10,.20)*la*g*.20;
+  col+=(stars(q,.95,.93-.42*g,5)*.55+stars(q*mat2(.8,.6,-.6,.8),1.9,.965-.50*g,6)*.42)*(.35+.65*g)*(1.-.8*cov);
+  float fl=smoothstep(.62,.80,texture(uNoise,vec2(x*.20+f2*.12,(q.y-t*2.0)*.040)).a);col+=vec3(.20,.28,.46)*fl*g*.20;
+  col*=D;o=vec4(fog(underCloud(col,wp),wp),1.);}`],
 sky:[`out vec2 nd;uniform mat4 uInv;out vec3 rd;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);nd=p;vec4 a=uInv*vec4(p,1.,1.);rd=a.xyz/a.w-EYE.xyz;gl_Position=vec4(p,1.,1.);}`,
 `in vec2 nd;in vec3 rd;out vec4 o;void main(){vec3 d=normalize(rd),c=sky(d);float az=atan(d.x,d.z),s=dot(d,SDIR.xyz);if(az<-1.5708)az+=6.28318;
   vec2 sp=vec2(az*9.,d.y*22.);vec2 id=floor(sp*7.),f=fract(sp*7.)-.5;float h=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5);c+=smoothstep(.12,.0,length(f-vec2(h-.5,fract(h*91.)-.5)*.6))*step(.93,h)*smoothstep(.12,.5,d.y)*1.2*(.6+.4*sin(EYE.w*3.+h*90.))*(1.-min(SDIR.w,1.)*smoothstep(.25,.4,SKHI.b));
+  if(SDIR.w>3.5){vec2 sq=vec2(az*8.,d.y*17.);for(int i=0;i<3;i++){float k=float(i);vec2 a=sq*(2.6+k*2.7)+k*3.3,j=floor(a),e=fract(a)-.5;float u=fract(sin(dot(j,vec2(41.3,289.1)))*43758.5);c+=mix(vec3(.7,.85,1.3),vec3(1.2,1.,.75),step(.7,fract(u*77.)))*smoothstep(.075+.10*fract(u*71.)*fract(u*71.),.0,length(e-(vec2(fract(u*31.),fract(u*57.))-.5)*.6))*step(.84,u)*smoothstep(.02,.25,d.y)*(.35+.9*fract(u*13.))*(1.-.7*smoothstep(.25,.6,HOR.r));}float mw=exp(-pow((az*.55+d.y*.9-.28)/.20,2.)),mn=texture(uNoise,vec2(az*.8,d.y*1.3)).a;c+=mix(vec3(.10,.13,.32),vec3(.34,.38,.56),mn)*mw*smoothstep(.30,.75,mn)*.55*smoothstep(.02,.25,d.y);}
   vec3 su=mix(vec3(1.5,.42,.13),vec3(1.6,.86,.22),smoothstep(-.02,.17,d.y));if(SCOL.w>.5)su=vec3(1.42,1.34,1.10)*(.72+.42*smoothstep(.62,.36,texture(uNoise,vec2(d.x,d.y)*1.7+.21).a));c=mix(c,su,smoothstep(.98960,.98990,s)); // 해, 밤에는 달
   float cl=texture(uNoise,vec2(az*.32+EYE.w*.0009,d.y*2.1)).a*.6+texture(uNoise,vec2(az*.9,d.y*7.)).a*.4;c=mix(c,HOR.rgb*1.25+SCOL.rgb*.09,smoothstep(.5,.72,cl)*smoothstep(.0,.05,d.y)*smoothstep(.42,.1,d.y)*.6);
-  for(int i=0;i<2;i++){float k=float(i),n=texture(uNoise,vec2(az*(.21+k*.17)+k*.37,.13+k*.4)).a,r=texture(uNoise,vec2(az*(1.3+k*.6),.7)).a,m=(n-.40)*(.42-k*.16)+(r-.5)*.03+.012;c=mix(c,mix(HOR.rgb*vec3(.42,.34,.52),SKLO.rgb*.5,k),smoothstep(-.0015,.0015,m-d.y)*(.72+k*.2));}
+  if(SDIR.w<3.5)for(int i=0;i<2;i++){float k=float(i),n=texture(uNoise,vec2(az*(.21+k*.17)+k*.37,.13+k*.4)).a,r=texture(uNoise,vec2(az*(1.3+k*.6),.7)).a,m=(n-.40)*(.42-k*.16)+(r-.5)*.03+.012;c=mix(c,mix(HOR.rgb*vec3(.42,.34,.52),SKLO.rgb*.5,k),smoothstep(-.0015,.0015,m-d.y)*(.72+k*.2));}
   o=vec4(mix(c,HOR.rgb,smoothstep(.012,-.01,d.y)),1.);}`],
 rib:[`layout(location=0) in vec3 aP;layout(location=1) in vec4 aC;layout(location=2) in float aS;out vec4 vc;out float vs;out vec3 wp;void main(){vc=aC;vs=aS;wp=aP;gl_Position=VP*vec4(aP,1.);}`,
 `in vec4 vc;in float vs;in vec3 wp;out vec4 o;void main(){float e=max(0.,1.-vs*vs);if(vc.a<0.){float k=pow(e,1.6);o=vec4(vc.rgb*k,0.);}else{float k=smoothstep(0.,.35,e);o=vec4(vc.rgb*k*vc.a,k*vc.a);}}`],
@@ -197,7 +234,7 @@ post:[0,`in vec2 uv;out vec4 o;uniform sampler2D uT,uB;uniform vec4 uW[4];unifor
   vec3 c=texture(uT,u).rgb;if(uP.z>0.){vec2 s=(uv-.5)*uP.z;c.r=texture(uT,u+s).r;c.b=texture(uT,u-s).b;}
   c+=texture(uB,u).rgb*.85;c*=uP.y;vec3 x=c*.82;c=clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);
   c=pow(c,vec3(1./2.2));vec2 v=uv-.5;c*=1.-dot(v,v)*.52;c=mix(c,c*c*(3.-2.*c),.22);float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5);o=vec4(mix(c,vec3(1.),uP.w)+(n-.5)/200.,1.);}`]};
-SHADERS.up[0]=SHADERS.post[0]=SHADERS.down[0];
+SHADERS.up[0]=SHADERS.post[0]=SHADERS.down[0];SHADERS.star[0]=SHADERS.sea[0];
 
 const GFX={q:2,meshes:[],spr:[[],[],[]],nS:0,rib:new Float32Array(9*26000),nR:0,waves:[],tiles:[],flash:0,chroma:0,expo:1,gk:0};
 (()=>{let gl,cv,P={},ubo,frame=new Float32Array(16*2+4*12+48),noise,alb,mat,quad,sh,scene,bloom=[],fmt,ribVAO,ribBuf,sprVAO,sprBuf,sprA=new Float32Array(12*5200),W=0,H=0;
@@ -249,7 +286,7 @@ const GFX={q:2,meshes:[],spr:[[],[],[]],nS:0,rib:new Float32Array(9*26000),nR:0,
   // 카메라 준비. 게임 쪽에서 띠와 화면 좌표를 계산할 때도 쓴다
   GFX.camera=(eye,tgt,fov,asp,roll=0)=>{const up=norm3([Math.sin(roll),Math.cos(roll),-.0001]);const v=M4.look(eye,tgt,up);GFX.eye=eye;GFX.tgt=tgt;GFX.V=v;GFX.VP=M4.mul(M4.persp(fov,asp,1,1400),v);GFX.right=[v[0],v[4],v[8]];GFX.up=[v[1],v[5],v[9]]};
   GFX.project=(x,y,z)=>{const m=GFX.VP,w=m[3]*x+m[7]*y+m[11]*z+m[15];return[(m[0]*x+m[4]*y+m[8]*z+m[12])/w*.5+.5,(m[1]*x+m[5]*y+m[9]*z+m[13])/w*.5+.5]};
-  const setF=(vp,E)=>{const f=frame;let o=0;const s=a=>{f.set(a,o);o+=a.length};s(vp);s(E.sm);s([...GFX.eye,E.time]);s([...E.ldir,E.grow||0]);s([...E.lcol,0]);s([...E.sdir,E.land||0]);s([...E.scol,E.night?1:0]);s([...E.hi,0]);s([...E.lo,0]);s([...E.hor,0]);s([E.scroll,E.sea,E.cloudY,E.fog]);s([E.cloud,GFX.q,GFX.q,Math.min(12,E.isl.length)]);s([...GFX.right,0]);s([...GFX.up,0]);for(const i of E.isl.slice(0,12))s(i);gl.bindBuffer(gl.UNIFORM_BUFFER,ubo);gl.bufferSubData(gl.UNIFORM_BUFFER,0,f)};
+  const setF=(vp,E)=>{const f=frame;let o=0;const s=a=>{f.set(a,o);o+=a.length};s(vp);s(E.sm);s([...GFX.eye,E.time]);s([...E.ldir,E.grow||0]);s([...E.lcol,E.dark||0]);s([...E.sdir,E.land||0]);s([...E.scol,E.night?1:0]);s([...E.hi,0]);s([...E.lo,0]);s([...E.hor,0]);s([E.scroll,E.sea,E.cloudY,E.fog]);s([E.cloud,GFX.q,GFX.q,Math.min(12,E.isl.length)]);s([...GFX.right,0]);s([...GFX.up,0]);for(const i of E.isl.slice(0,12))s(i);gl.bindBuffer(gl.UNIFORM_BUFFER,ubo);gl.bufferSubData(gl.UNIFORM_BUFFER,0,f)};
   const meshes=()=>{for(const m of GFX.meshes)if(m.n){gl.bindVertexArray(m.vao);gl.drawElementsInstanced(gl.TRIANGLES,m.t.length,gl.UNSIGNED_INT,0,m.n)}};
   GFX.render=E=>{if(gl.isContextLost()||!bloom.length)return;for(const m of GFX.meshes)if(m.n){gl.bindBuffer(gl.ARRAY_BUFFER,m.ib);gl.bufferSubData(gl.ARRAY_BUFFER,0,m.a,0,m.n*24)}
     if(GFX.nR){gl.bindBuffer(gl.ARRAY_BUFFER,ribBuf);gl.bufferSubData(gl.ARRAY_BUFFER,0,GFX.rib,0,GFX.nR*8)}
@@ -259,7 +296,7 @@ const GFX={q:2,meshes:[],spr:[[],[],[]],nS:0,rib:new Float32Array(9*26000),nR:0,
     gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);setF(E.sm,E);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);gl.bindFramebuffer(gl.FRAMEBUFFER,sh.f);gl.viewport(0,0,sh.n,sh.n);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);gl.useProgram(P.depth.p);meshes();gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.bindTexture(gl.TEXTURE_2D,sh.t);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,null);setF(GFX.VP,E);
     gl.bindFramebuffer(gl.FRAMEBUFFER,scene.mf||scene.f);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(P.obj.p);meshes();if(GFX.tiles.length){const L=[P.land,P.city,P.gorge][E.land-1];gl.useProgram(L.p);for(const[m,x,y,z,s]of GFX.tiles){gl.uniform4f(L.uO,x,y,z,s);gl.bindVertexArray(m.a);gl.drawArrays(gl.TRIANGLES,0,m.n)}}gl.bindVertexArray(quad);gl.useProgram(P.sea.p);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);if(E.sky){gl.useProgram(P.sky.p);gl.uniformMatrix4fv(P.sky.uInv,false,inv4(GFX.VP));gl.drawArrays(gl.TRIANGLES,0,3)}
+    gl.useProgram(P.obj.p);meshes();if(GFX.tiles.length){const L=[P.land,P.city,P.gorge][E.land-1];gl.useProgram(L.p);for(const[m,x,y,z,s]of GFX.tiles){gl.uniform4f(L.uO,x,y,z,s);gl.bindVertexArray(m.a);gl.drawArrays(gl.TRIANGLES,0,m.n)}}gl.bindVertexArray(quad);gl.useProgram(E.land==4?P.star.p:P.sea.p);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);if(E.sky){gl.useProgram(P.sky.p);gl.uniformMatrix4fv(P.sky.uInv,false,inv4(GFX.VP));gl.drawArrays(gl.TRIANGLES,0,3)}
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
     gl.useProgram(P.spr.p);gl.bindVertexArray(sprVAO);const S=(i)=>{const n=(i<2?cut[i+1]:nS)-cut[i];if(n<=0)return;gl.bindBuffer(gl.ARRAY_BUFFER,sprBuf);for(let k=0;k<3;k++)gl.vertexAttribPointer(k,4,gl.FLOAT,false,48,cut[i]*48+k*16);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n)};
     S(0);if(GFX.nR){gl.useProgram(P.rib.p);gl.bindVertexArray(ribVAO);gl.drawArrays(gl.TRIANGLE_STRIP,0,GFX.nR);gl.useProgram(P.spr.p);gl.bindVertexArray(sprVAO)}S(1);gl.disable(gl.DEPTH_TEST);S(2);gl.disable(gl.BLEND);
